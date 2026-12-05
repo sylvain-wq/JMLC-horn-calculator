@@ -1,0 +1,120 @@
+let currentLanguage = 'fr';
+
+function tr(fr, en) {
+    return currentLanguage === 'en' ? en : fr;
+}
+
+const englishText = {
+    'Calculatrice de horn acoustique JMLC': 'JMLC Acoustic Horn Calculator',
+    'Conception et visualisation de profils de horns acoustiques exponentiels/hyperboliques': 'Design and visualize exponential and hyperbolic acoustic horn profiles',
+    "Basé sur la calculatrice de J.M. Le Cléac'h (1998)": "Based on J.M. Le Cléac'h’s calculator (1998)",
+    'Configurateur': 'Configuration',
+    'Le profil se met à jour automatiquement lorsque vous modifiez les paramètres.': 'The profile updates automatically when parameters change.',
+    'Unités de longueur': 'Length units',
+    'Millimètres (mm)': 'Millimeters (mm)',
+    'Pouces (in)': 'Inches (in)',
+    'Vitesse du son (m/s)': 'Speed of sound (m/s)',
+    'Fréquence de coupure (Hz)': 'Cutoff frequency (Hz)',
+    'Diamètre de la gorge (': 'Throat diameter (',
+    'Type de horn': 'Horn type',
+    'Exponentielle (T=1)': 'Exponential (T=1)',
+    'Hyperbolique (T=0)': 'Hyperbolic (T=0)',
+    "Le facteur T est calculé à partir de l'angle personnalisé.": 'T is calculated from the custom angle.',
+    'Angle de départ à la gorge': 'Initial throat angle',
+    'Automatique (tableur)': 'Automatic (spreadsheet)',
+    'Personnalisé': 'Custom',
+    "Demi-angle entre l'axe et la paroi (°)": 'Half-angle between axis and wall (°)',
+    "En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.": 'In custom mode, T and the expansion type are adjusted.',
+    'Forme de la bouche': 'Mouth shape',
+    'Ronde (F=π)': 'Round (F=π)',
+    'Carrée (F=4)': 'Square (F=4)',
+    'Angle de repli :': 'Fold angle:',
+    'Rotation de la tangente par rapport à son angle initial.': 'Tangent rotation relative to its initial angle.',
+    'Fermer le repli en rouleau': 'Close the fold into a roll',
+    'Non': 'No',
+    'Oui': 'Yes',
+    'Longueur de référence (': 'Reference length (',
+    "Estimée selon la fréquence et utilisée pour le pas de calcul. Le profil peut la dépasser pour atteindre l'angle choisi.": 'Estimated from the frequency and used for the calculation step. The profile may exceed it to reach the selected angle.',
+    'Réinitialiser': 'Reset',
+    'Nombre de points à exporter': 'Number of points to export',
+    'Pour une moitié du profil, rouleau compris. Moins de points simplifie la courbe : vérifiez le résultat avant usinage.': 'For one half of the profile, including the roll. Fewer points simplify the curve: check the result before machining.',
+    'Exporter XY (Texte)': 'Export XY (Text)',
+    'Exporter CSV': 'Export CSV',
+    'Visualiseur': 'Viewer',
+    'Graphique': 'Chart',
+    'Profil 2D': '2D profile',
+    'Vue 3D': '3D view',
+    'Données': 'Data',
+    'Glissez avec la souris pour tourner, utilisez la molette pour zoomer ou les flèches du clavier pour pivoter.': 'Drag to rotate, use the mouse wheel to zoom, or use the arrow keys to rotate.',
+    'Surface théorique sans épaisseur de paroi, à valider avant fabrication.': 'Theoretical surface without wall thickness; validate before manufacturing.',
+    'Réinitialiser la vue': 'Reset view',
+    'Aucun profil valide': 'No valid profile',
+    'Paramètres calculés': 'Calculated parameters'
+};
+
+const dynamicTranslations = [
+    [/La vitesse du son doit être entre 320 et 360 m\/s/g, 'Speed of sound must be between 320 and 360 m/s'],
+    [/La fréquence de coupure doit être entre 20 et 20 000 Hz/g, 'Cutoff frequency must be between 20 and 20,000 Hz'],
+    [/Le diamètre de la gorge doit être entre/g, 'Throat diameter must be between'],
+    [/La longueur de référence doit être entre/g, 'Reference length must be between'],
+    [/L’angle de repli doit être entre 90 et 360°/g, 'Fold angle must be between 90 and 360°'],
+    [/Le demi-angle de gorge doit être entre 0 et 20°/g, 'Throat half-angle must be between 0 and 20°'],
+    [/Cette combinaison de paramètres ne permet pas de calculer le profil\. Essayez de réduire le diamètre de gorge ou la fréquence\./g, 'These parameters cannot produce a profile. Try reducing the throat diameter or frequency.'],
+    [/Le profil dépasse les limites numériques du calcul\. Réduisez la longueur ou modifiez les autres paramètres\./g, 'The profile exceeds numerical limits. Reduce the length or change the other parameters.'],
+    [/L’angle demandé n’a pas été atteint dans la limite de calcul\. Modifiez les paramètres\./g, 'The requested angle was not reached within the calculation limit. Change the parameters.'],
+    [/Choisissez un nombre de points valide et attendez la fin du calcul\./g, 'Choose a valid point count and wait for the calculation to finish.'],
+    [/Aucun point disponible pour l’export\./g, 'No points available for export.'],
+    [/Le nombre de points doit être entre (\d+) et (\d+)\./g, 'Point count must be between $1 and $2.'],
+    [/Entrez un nombre entier entre (\d+) et (\d+)\./g, 'Enter a whole number between $1 and $2.'],
+    [/(\d+) points générés/g, '$1 points generated'],
+    [/points prêts à exporter/g, 'points ready to export'],
+    [/Calcul réussi!/g, 'Calculation successful!'],
+    [/Mise à jour du profil…/g, 'Updating profile…'],
+    [/Erreur de calcul:/g, 'Calculation error:'],
+    [/Erreur d'export/g, 'Export error'],
+    [/Erreur de copie/g, 'Copy error'],
+    [/Erreur:/g, 'Error:'],
+    [/Aucune donnée à exporter : vérifiez les paramètres\./g, 'No data to export: check the parameters.'],
+    [/Aucune donnée à exporter!/g, 'No data to export!'],
+    [/Aucune donnée à copier!/g, 'No data to copy!'],
+    [/Aucune donnée à imprimer!/g, 'No data to print!'],
+    [/Fichier "([^"]+)" téléchargé avec succès!/g, 'File "$1" downloaded successfully!'],
+    [/Fichier DXF exporté avec succès!/g, 'DXF file exported successfully!'],
+    [/Fichier SVG exporté avec succès!/g, 'SVG file exported successfully!'],
+    [/Données copiées dans le presse-papiers!/g, 'Data copied to the clipboard!'],
+    [/Rapport préparé pour impression!/g, 'Report ready for printing!'],
+    [/\bet\b/g, 'and']
+];
+
+function localizeMessage(message) {
+    let text = message.replace(/corne(s)?/gi, match => match[0] === 'C' ? 'Horn' : 'horn');
+    if (currentLanguage === 'en') {
+        for (const [pattern, replacement] of dynamicTranslations) text = text.replace(pattern, replacement);
+    }
+    return text;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const walker = document.createTreeWalker(document.querySelector('.container'), NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const text = node.nodeValue.trim();
+        if (englishText[text]) nodes.push({ node, text, original: node.nodeValue });
+    }
+    const toggle = document.getElementById('language_toggle');
+    toggle.addEventListener('click', () => {
+        currentLanguage = currentLanguage === 'fr' ? 'en' : 'fr';
+        document.documentElement.lang = currentLanguage;
+        document.title = tr('JMLC - Calculatrice de horn acoustique', 'JMLC - Acoustic Horn Calculator');
+        toggle.textContent = tr('English', 'Français');
+        for (const item of nodes) {
+            item.node.nodeValue = currentLanguage === 'fr'
+                ? item.original : item.original.replace(item.text, englishText[item.text]);
+        }
+        document.getElementById('search_data').placeholder = tr('Rechercher...', 'Search...');
+        document.getElementById('export_point_slider').setAttribute('aria-label', tr('Régler le nombre de points à exporter', 'Adjust the number of points to export'));
+        document.getElementById('profile3dCanvas').setAttribute('aria-label', tr('Vue 3D interactive du profil de horn', 'Interactive 3D horn profile'));
+        refreshLanguage();
+    });
+});
