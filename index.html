@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JMLC - Calculatrice de horn acoustique</title>
+    <script src="js/vendor/chart.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button type="button" id="language_toggle" class="language-toggle">English</button>
+            <h1>Calculatrice de horn acoustique JMLC</h1>
+            <p>Conception et visualisation de profils de horns acoustiques exponentiels/hyperboliques</p>
+            <small>Basé sur la calculatrice de J.M. Le Cléac'h (1998)</small>
+        </div>
+        
+        <div class="content">
+            <!-- CONFIGURATEUR (LEFT) -->
+            <div class="section configurator">
+                <h2>Configurateur</h2>
+                
+                <div class="info-box">
+                    Le profil se met à jour automatiquement lorsque vous modifiez les paramètres.
+                </div>
+                
+                <form id="config_form">
+                    <fieldset class="unit-toggle">
+                        <legend>Unités de longueur</legend>
+                        <label><input type="radio" name="length_unit" value="mm" checked> Millimètres (mm)</label>
+                        <label><input type="radio" name="length_unit" value="in"> Pouces (in)</label>
+                    </fieldset>
+                    <div class="form-group">
+                        <label for="speed_sound">Vitesse du son (m/s)</label>
+                        <input type="number" id="speed_sound" name="speed_sound" min="320" max="360" value="344" step="any">
+                        <small>18°C: 341 | 21°C: 344 | 25°C: 346</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="freq_cutoff">Fréquence de coupure (Hz)</label>
+                        <input type="number" id="freq_cutoff" name="freq_cutoff" min="20" max="20000" value="340" step="any">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="diameter_throat">Diamètre de la gorge (<span class="length-unit">mm</span>)</label>
+                        <input type="number" id="diameter_throat" name="diameter_throat" min="0.01" max="500" value="50.8" step="any">
+                        <div id="throat_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Type de horn</label>
+                        <select id="horn_type" name="horn_type">
+                            <option value="0.707">Hypex (T=0.707)</option>
+                            <option value="1" selected>Exponentielle (T=1)</option>
+                            <option value="0">Hyperbolique (T=0)</option>
+                        </select>
+                        <small id="horn_type_custom_note" hidden>Le facteur T est calculé à partir de l'angle personnalisé.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="throat_angle_mode">Angle de départ à la gorge</label>
+                        <select id="throat_angle_mode" name="throat_angle_mode">
+                            <option value="auto" selected>Automatique (tableur)</option>
+                            <option value="manual">Personnalisé</option>
+                        </select>
+                        <div id="throat_angle_group" hidden>
+                            <label for="throat_angle">Demi-angle entre l'axe et la paroi (°)</label>
+                            <input type="number" id="throat_angle" name="throat_angle" min="0" max="20" value="0" step="any" disabled>
+                        </div>
+                        <small>En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Forme de la bouche</label>
+                        <select id="mouth_shape" name="mouth_shape">
+                            <option value="pi" selected>Ronde (F=π)</option>
+                            <option value="4">Carrée (F=4)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="turn_angle">Angle de repli : <output id="turn_angle_val" for="turn_angle">360</output>°</label>
+                        <input type="range" id="turn_angle" name="turn_angle" min="90" max="360" value="360" step="1">
+                        <small>Rotation de la tangente par rapport à son angle initial.</small>
+                    </div>
+
+                    <fieldset class="unit-toggle">
+                        <legend>Fermer le repli en rouleau</legend>
+                        <label><input type="radio" name="close_roll" value="no" checked> Non</label>
+                        <label><input type="radio" name="close_roll" value="yes"> Oui</label>
+                    </fieldset>
+                    <div id="roll_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
+
+                    <div class="form-group">
+                        <label for="max_length">Longueur de référence (<span class="length-unit">mm</span>)</label>
+                        <input type="number" id="max_length" name="max_length" value="4089" step="any" min="0.01" max="20000">
+                        <small>Estimée selon la fréquence et utilisée pour le pas de calcul. Le profil peut la dépasser pour atteindre l'angle choisi.</small>
+                    </div>
+                </form>
+                
+                <div class="button-group">
+                    <button class="btn-reset" onclick="resetForm()">Réinitialiser</button>
+                </div>
+                
+                <div id="status_message" class="status-message"></div>
+                
+                <div class="form-group">
+                    <label for="export_point_count">Nombre de points à exporter</label>
+                    <input type="number" id="export_point_count" min="20" step="1" required disabled aria-describedby="export_count_help export_info">
+                    <input type="range" id="export_point_slider" min="20" max="20" step="1" value="20" disabled aria-label="Régler le nombre de points à exporter" aria-describedby="export_count_help export_info">
+                    <small id="export_count_help">Pour une moitié du profil, rouleau compris. Moins de points simplifie la courbe : vérifiez le résultat avant usinage.</small>
+                    <button class="btn-export" id="export_btn" onclick="exportData('txt')" disabled>
+                        Exporter XY (Texte)
+                    </button>
+                    <button class="btn-export" id="export_csv_btn" onclick="exportData('csv')" disabled>
+                        Exporter CSV
+                    </button>
+                    <div class="export-info" id="export_info"></div>
+                </div>
+            </div>
+            
+            <!-- VISUALISEUR (RIGHT) -->
+            <div class="section visualizer">
+                <h2>Visualiseur</h2>
+                
+                <div class="tabs">
+                    <button class="tab-button" data-tab="chart">Graphique</button>
+                    <button class="tab-button active" data-tab="profile">Profil 2D</button>
+                    <button class="tab-button" data-tab="profile3d">Vue 3D</button>
+                    <button class="tab-button" data-tab="data">Données</button>
+                </div>
+                
+                <div id="chart_tab" class="tab-content">
+                    <div class="chart-container">
+                        <canvas id="hornChart"></canvas>
+                    </div>
+                </div>
+                
+                <div id="profile_tab" class="tab-content active">
+                    <div class="canvas-container">
+                        <canvas id="profileCanvas" width="640" height="480" role="img" aria-label="Profil 2D du horn"></canvas>
+                    </div>
+                </div>
+
+                <div id="profile3d_tab" class="tab-content">
+                    <div class="canvas-container">
+                        <canvas id="profile3dCanvas" width="640" height="480" tabindex="0" role="img" aria-label="Vue 3D interactive du profil de horn"></canvas>
+                    </div>
+                    <p class="profile3d-help">Glissez avec la souris pour tourner, utilisez la molette pour zoomer ou les flèches du clavier pour pivoter.</p>
+                    <p class="profile3d-help">Surface théorique sans épaisseur de paroi, à valider avant fabrication.</p>
+                    <button type="button" class="btn-reset profile3d-reset" id="reset_3d">Réinitialiser la vue</button>
+                </div>
+                
+                <div id="data_tab" class="tab-content">
+                    <div class="data-controls">
+                        <input type="text" id="search_data" placeholder="Rechercher...">
+                    </div>
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <td>#</td>
+                                <td>z (<span class="length-unit">mm</span>)</td>
+                                <td>S (<span class="area-unit">mm²</span>)</td>
+                                <td>h (<span class="length-unit">mm</span>)</td>
+                                <td>x (<span class="length-unit">mm</span>)</td>
+                                <td>y (<span class="length-unit">mm</span>)</td>
+                            </tr>
+                        </thead>
+                        <tbody id="data_table">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #999;">Aucun profil valide</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <h3>Paramètres calculés</h3>
+                    <table class="params-table">
+                        <tbody id="params_table">
+                            <tr>
+                                <td colspan="2" style="text-align: center; color: #999;">Aucun profil valide</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/calculator.js"></script>
+    <script src="js/profile3d.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/export.js"></script>
+</body>
+</html>
