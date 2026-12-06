@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JMLC - Calculatrice de horn acoustique</title>
     <script src="js/vendor/chart.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=throat2">
+    <link rel="stylesheet" href="css/style.css?v=controlgroups1">
 </head>
 <body>
     <div class="container">
@@ -42,23 +42,38 @@
                         <input type="number" id="freq_cutoff" name="freq_cutoff" min="20" max="20000" value="340" step="any">
                     </div>
                     
-                    <fieldset class="unit-toggle">
-                        <legend>Forme de la gorge</legend>
-                        <label><input type="radio" name="throat_shape" value="round" checked> Ronde</label>
-                        <label><input type="radio" name="throat_shape" value="rectangle"> Rectangulaire</label>
-                    </fieldset>
-                    <div class="form-group" id="round_throat_settings">
-                        <label for="diameter_throat">Diamètre de la gorge (<span class="length-unit">mm</span>)</label>
-                        <input type="number" id="diameter_throat" name="diameter_throat" min="0.01" max="500" value="50.8" step="any">
+                    <div class="control-group" role="group" aria-labelledby="throat_shape_label">
+                        <fieldset class="unit-toggle">
+                            <legend id="throat_shape_label">Forme de la gorge</legend>
+                            <label><input type="radio" name="throat_shape" value="round" checked> Ronde</label>
+                            <label><input type="radio" name="throat_shape" value="rectangle"> Rectangulaire</label>
+                        </fieldset>
+                        <div class="form-group" id="round_throat_settings">
+                            <label for="diameter_throat">Diamètre de la gorge (<span class="length-unit">mm</span>)</label>
+                            <input type="number" id="diameter_throat" name="diameter_throat" min="0.01" max="500" value="50.8" step="any">
+                        </div>
+                        <div class="form-group" id="rect_throat_settings" hidden>
+                            <label for="width_throat">Largeur horizontale de la gorge (<span class="length-unit">mm</span>)</label>
+                            <input type="number" id="width_throat" min="0.01" max="500" value="50.8" step="any" disabled>
+                            <label for="height_throat">Hauteur verticale de la gorge (<span class="length-unit">mm</span>)</label>
+                            <input type="number" id="height_throat" min="0.01" max="500" value="25.4" step="any" disabled>
+                        </div>
+                        <div id="throat_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
+
+                        <div class="form-group">
+                            <label for="throat_angle_mode">Angle de départ à la gorge</label>
+                            <select id="throat_angle_mode" name="throat_angle_mode">
+                                <option value="auto" selected>Automatique (tableur)</option>
+                                <option value="manual">Personnalisé</option>
+                            </select>
+                            <div id="throat_angle_group" hidden>
+                                <label for="throat_angle">Demi-angle entre l'axe et la paroi (°)</label>
+                                <input type="number" id="throat_angle" name="throat_angle" min="0" max="20" value="0" step="any" disabled>
+                            </div>
+                            <small>En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.</small>
+                        </div>
                     </div>
-                    <div class="form-group" id="rect_throat_settings" hidden>
-                        <label for="width_throat">Largeur horizontale de la gorge (<span class="length-unit">mm</span>)</label>
-                        <input type="number" id="width_throat" min="0.01" max="500" value="50.8" step="any" disabled>
-                        <label for="height_throat">Hauteur verticale de la gorge (<span class="length-unit">mm</span>)</label>
-                        <input type="number" id="height_throat" min="0.01" max="500" value="25.4" step="any" disabled>
-                    </div>
-                    <div id="throat_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
-                    
+
                     <div class="form-group">
                         <label>Type de horn</label>
                         <select id="horn_type" name="horn_type">
@@ -68,60 +83,49 @@
                         </select>
                         <small id="horn_type_custom_note" hidden>Le facteur T est calculé à partir de l'angle personnalisé.</small>
                     </div>
-
-                    <div class="form-group">
-                        <label for="throat_angle_mode">Angle de départ à la gorge</label>
-                        <select id="throat_angle_mode" name="throat_angle_mode">
-                            <option value="auto" selected>Automatique (tableur)</option>
-                            <option value="manual">Personnalisé</option>
-                        </select>
-                        <div id="throat_angle_group" hidden>
-                            <label for="throat_angle">Demi-angle entre l'axe et la paroi (°)</label>
-                            <input type="number" id="throat_angle" name="throat_angle" min="0" max="20" value="0" step="any" disabled>
-                        </div>
-                        <small>En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.</small>
-                    </div>
                     
-                    <fieldset class="shape-picker">
-                        <legend>Forme de la sortie</legend>
-                        <label><input type="radio" name="mouth_shape" value="pi" checked>
-                            <svg viewBox="0 0 64 48" aria-hidden="true"><ellipse cx="32" cy="24" rx="23" ry="22"/><ellipse cx="32" cy="24" rx="14" ry="13"/><circle cx="32" cy="24" r="4"/></svg>
-                            <span>Ronde</span></label>
-                        <label><input type="radio" name="mouth_shape" value="4">
-                            <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="10" y="2" width="44" height="44"/><rect x="19" y="11" width="26" height="26" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
-                            <span>Carrée</span></label>
-                        <label><input type="radio" name="mouth_shape" value="rectangle">
-                            <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="8" width="58" height="32"/><rect x="16" y="14" width="32" height="20" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
-                            <span>Rectangulaire</span></label>
-                        <label><input type="radio" name="mouth_shape" value="iwata">
-                            <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="7" width="56" height="34" rx="13"/><rect x="14" y="12" width="36" height="24" rx="10"/><circle cx="32" cy="24" r="4"/></svg>
-                            <span>Inspirée Iwata</span></label>
-                    </fieldset>
+                    <div class="control-group" role="group" aria-labelledby="mouth_shape_label">
+                        <fieldset class="shape-picker">
+                            <legend id="mouth_shape_label">Forme de la sortie</legend>
+                            <label><input type="radio" name="mouth_shape" value="pi" checked>
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><ellipse cx="32" cy="24" rx="23" ry="22"/><ellipse cx="32" cy="24" rx="14" ry="13"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Ronde</span></label>
+                            <label><input type="radio" name="mouth_shape" value="4">
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="10" y="2" width="44" height="44"/><rect x="19" y="11" width="26" height="26" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Carrée</span></label>
+                            <label><input type="radio" name="mouth_shape" value="rectangle">
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="8" width="58" height="32"/><rect x="16" y="14" width="32" height="20" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Rectangulaire</span></label>
+                            <label><input type="radio" name="mouth_shape" value="iwata">
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="7" width="56" height="34" rx="13"/><rect x="14" y="12" width="36" height="24" rx="10"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Inspirée Iwata</span></label>
+                        </fieldset>
 
-                    <div class="form-group" id="rectangle_settings" hidden>
-                        <label for="horizontal_expansion">Expansion horizontale (%)</label>
-                        <input type="number" id="horizontal_expansion" min="25" max="300" step="any" value="100">
-                        <label for="vertical_expansion">Expansion verticale (%)</label>
-                        <input type="number" id="vertical_expansion" min="25" max="300" step="any" value="100">
-                        <small>Pourcentage de la demi-largeur de chaque axe de référence à la section équivalente.</small>
-                        <label for="rectangle_ratio">Ratio de sortie hauteur / largeur (%)</label>
-                        <input type="number" id="rectangle_ratio" min="0.000001" step="any" value="100">
-                        <small>Modifier le ratio ajuste l'expansion verticale ; l'expansion horizontale reste fixe.</small>
+                        <div class="form-group" id="rectangle_settings" hidden>
+                            <label for="horizontal_expansion">Expansion horizontale (%)</label>
+                            <input type="number" id="horizontal_expansion" min="25" max="300" step="any" value="100">
+                            <label for="vertical_expansion">Expansion verticale (%)</label>
+                            <input type="number" id="vertical_expansion" min="25" max="300" step="any" value="100">
+                            <small>Pourcentage de la demi-largeur de chaque axe de référence à la section équivalente.</small>
+                            <label for="rectangle_ratio">Ratio de sortie hauteur / largeur (%)</label>
+                            <input type="number" id="rectangle_ratio" min="0.000001" step="any" value="100">
+                            <small>Modifier le ratio ajuste l'expansion verticale ; l'expansion horizontale reste fixe.</small>
+                        </div>
+                        <div class="form-group" id="iwata_settings" hidden>
+                            <label for="iwata_ratio">Hauteur / largeur à l’ouverture équivalente (%)</label>
+                            <input type="number" id="iwata_ratio" min="20" max="200" step="any" value="60">
+                            <small>La surface projetée est conservée lorsque le ratio change.</small>
+                        </div>
+                        <div class="form-group" id="geometry_model_settings" hidden>
+                            <label for="geometry_model">Modèle de raccordement</label>
+                            <select id="geometry_model" disabled>
+                                <option value="axis">Interpolation des deux axes</option>
+                                <option value="directional" selected>Profils directionnels (expérimental)</option>
+                            </select>
+                            <small>Le mode expérimental calcule plusieurs plans à partir de la loi de référence. Aucun des deux modèles n'est validé acoustiquement.</small>
+                        </div>
+                        <div id="shape_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
                     </div>
-                    <div class="form-group" id="iwata_settings" hidden>
-                        <label for="iwata_ratio">Hauteur / largeur à l’ouverture équivalente (%)</label>
-                        <input type="number" id="iwata_ratio" min="20" max="200" step="any" value="60">
-                        <small>La surface projetée est conservée lorsque le ratio change.</small>
-                    </div>
-                    <div class="form-group" id="geometry_model_settings" hidden>
-                        <label for="geometry_model">Modèle de raccordement</label>
-                        <select id="geometry_model" disabled>
-                            <option value="axis">Interpolation des deux axes</option>
-                            <option value="directional" selected>Profils directionnels (expérimental)</option>
-                        </select>
-                        <small>Le mode expérimental calcule plusieurs plans à partir de la loi de référence. Aucun des deux modèles n'est validé acoustiquement.</small>
-                    </div>
-                    <div id="shape_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
                     
                     <div class="form-group">
                         <label for="turn_angle">Angle de repli : <output id="turn_angle_val" for="turn_angle">360</output>°</label>
@@ -144,14 +148,10 @@
                     </div>
                 </form>
                 
-                <div class="button-group">
-                    <button class="btn-reset" onclick="resetForm()">Réinitialiser</button>
-                </div>
-                
                 <div id="status_message" class="status-message"></div>
                 
-                <div class="form-group">
-                    <label for="export_angle">Angle de coupe à exporter : <output id="export_angle_val" for="export_angle">0</output>°</label>
+                <div class="control-group form-group" role="group" aria-labelledby="export_angle_label">
+                    <label id="export_angle_label" for="export_angle">Angle de coupe à exporter : <output id="export_angle_val" for="export_angle">0</output>°</label>
                     <input type="range" id="export_angle" min="0" max="90" value="0" step="1">
                     <small>0° : horizontal ; 90° : vertical. Indépendant de la vue 2D.</small>
                     <label for="export_point_count">Nombre de points à exporter</label>
@@ -165,6 +165,10 @@
                         Exporter CSV
                     </button>
                     <div class="export-info" id="export_info"></div>
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="btn-reset" onclick="resetForm()">Réinitialiser</button>
                 </div>
             </div>
             
