@@ -294,6 +294,41 @@ button:disabled {
     margin-top: 14px;
 }
 
+.directivity-help {
+    margin: 10px 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.directivity-map {
+    margin-top: 16px;
+    background: #0c0e0d;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+
+.directivity-map canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.directivity-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.directivity-gradient {
+    width: 180px;
+    height: 10px;
+    background: linear-gradient(to right, #0e120e, #a5cf2d);
+}
+
 .results-table,
 .params-table {
     width: 100%;
