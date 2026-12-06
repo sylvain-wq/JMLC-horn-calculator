@@ -251,6 +251,18 @@ function displayResults() {
 
     // Graphique Chart.js
     if (document.getElementById('chart_tab').classList.contains('active')) updateChart();
+    if (document.getElementById('directivity_tab').classList.contains('active')) updateDirectivity();
+}
+
+function updateDirectivity() {
+    if (!hornData) return;
+    const horizontal = document.getElementById('directivity_horizontal');
+    const vertical = document.getElementById('directivity_vertical');
+    const aperture = drawDirectivity(horizontal, hornData, tr('Plan horizontal', 'Horizontal plane'));
+    drawDirectivity(vertical, hornData, tr('Plan vertical', 'Vertical plane'));
+    const units = HornCalculator.units(currentUnit);
+    document.getElementById('directivity_aperture').textContent =
+        `${tr('Largeur équivalente', 'Equivalent width')} : ${aperture.toFixed(currentUnit === 'in' ? 4 : 2)} ${units.label}`;
 }
 
 /**
@@ -577,6 +589,12 @@ function clearResults() {
     const canvas = document.getElementById('profileCanvas');
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
     canvas.setAttribute('aria-label', tr('Profil 2D du horn', '2D horn profile'));
+    for (const id of ['directivity_horizontal', 'directivity_vertical']) {
+        const directivity = document.getElementById(id);
+        directivity.getContext('2d').clearRect(0, 0, directivity.width, directivity.height);
+        directivity.setAttribute('aria-label', tr('Aucun profil valide', 'No valid profile'));
+    }
+    document.getElementById('directivity_aperture').textContent = '';
     document.getElementById('export_btn').disabled = true;
     document.getElementById('export_csv_btn').disabled = true;
     document.getElementById('export_point_count').disabled = true;
@@ -706,6 +724,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (tabName === 'chart' && hornData) updateChart();
             if (tabName === 'data' && hornData) updateDataTable();
+            if (tabName === 'directivity' && hornData) updateDirectivity();
         });
     });
 
