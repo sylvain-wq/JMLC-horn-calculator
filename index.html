@@ -121,21 +121,6 @@
                         </select>
                         <small>Le mode expérimental calcule plusieurs plans à partir de la loi de référence. Aucun des deux modèles n'est validé acoustiquement.</small>
                     </div>
-                    <div class="form-group" id="section_settings">
-                        <label for="section_plane">Coupe 2D et export XY</label>
-                        <select id="section_plane">
-                            <option value="horizontal">Horizontale</option>
-                            <option value="vertical">Verticale</option>
-                            <option value="diagonal">Diagonale à 45°</option>
-                            <option value="custom" hidden>Angle personnalisé</option>
-                        </select>
-                        <div id="section_angle_settings" hidden>
-                            <label for="section_angle">Angle de coupe : <output id="section_angle_val" for="section_angle">0</output>°</label>
-                            <input type="range" id="section_angle" min="0" max="90" value="0" step="1">
-                            <small>0° : horizontal ; 90° : vertical.</small>
-                        </div>
-                        <small id="geometry_note" hidden>Géométrie approximative non validée acoustiquement ni pour fabrication. Les valeurs S et h sont celles des calculs de référence ; les exports XY contiennent uniquement la coupe sélectionnée, pas un modèle 3D.</small>
-                    </div>
                     <div id="shape_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
                     
                     <div class="form-group">
@@ -166,6 +151,9 @@
                 <div id="status_message" class="status-message"></div>
                 
                 <div class="form-group">
+                    <label for="export_angle">Angle de coupe à exporter : <output id="export_angle_val" for="export_angle">0</output>°</label>
+                    <input type="range" id="export_angle" min="0" max="90" value="0" step="1">
+                    <small>0° : horizontal ; 90° : vertical. Indépendant de la vue 2D.</small>
                     <label for="export_point_count">Nombre de points à exporter</label>
                     <input type="number" id="export_point_count" min="20" step="1" required disabled aria-describedby="export_count_help export_info">
                     <input type="range" id="export_point_slider" min="20" max="20" step="1" value="20" disabled aria-label="Régler le nombre de points à exporter" aria-describedby="export_count_help export_info">
@@ -199,6 +187,19 @@
                 </div>
                 
                 <div id="profile_tab" class="tab-content active">
+                    <div class="form-group" id="section_settings">
+                        <label for="section_plane">Coupe affichée en 2D</label>
+                        <select id="section_plane">
+                            <option value="horizontal">Horizontale</option>
+                            <option value="vertical">Verticale</option>
+                            <option value="diagonal">Diagonale à 45°</option>
+                            <option value="custom" hidden>Angle personnalisé</option>
+                        </select>
+                        <label for="section_angle">Angle de coupe : <output id="section_angle_val" for="section_angle">0</output>°</label>
+                        <input type="range" id="section_angle" min="0" max="90" value="0" step="1">
+                        <small>0° : horizontal ; 90° : vertical.</small>
+                        <small id="geometry_note" hidden>Géométrie approximative non validée acoustiquement ni pour fabrication. Les valeurs S et h sont celles des calculs de référence ; les exports XY contiennent uniquement la coupe choisie pour l'export, pas un modèle 3D.</small>
+                    </div>
                     <div class="canvas-container">
                         <canvas id="profileCanvas" width="640" height="480" role="img" aria-label="Profil 2D du horn"></canvas>
                     </div>
@@ -265,11 +266,11 @@
         </div>
     </div>
     
-    <script src="js/calculator.js?v=sectionangle1"></script>
-    <script src="js/profile3d.js?v=sectionangle1"></script>
+    <script src="js/calculator.js?v=sectionangle2"></script>
+    <script src="js/profile3d.js?v=sectionangle2"></script>
     <script src="js/directivity.js?v=directional1"></script>
-    <script src="js/i18n.js?v=sectionangle1"></script>
-    <script src="js/ui.js?v=sectionangle1"></script>
-    <script src="js/export.js?v=sectionangle1"></script>
+    <script src="js/i18n.js?v=sectionangle2"></script>
+    <script src="js/ui.js?v=sectionangle2"></script>
+    <script src="js/export.js?v=sectionangle2"></script>
 </body>
 </html>
