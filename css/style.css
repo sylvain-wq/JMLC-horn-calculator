@@ -305,11 +305,13 @@ button:disabled {
     background: #0c0e0d;
     border: 1px solid var(--border);
     border-radius: 4px;
+    overflow-x: auto;
 }
 
 .directivity-map canvas {
     display: block;
     width: 100%;
+    min-width: 580px;
     height: auto;
 }
 
