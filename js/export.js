@@ -37,13 +37,14 @@ function exportHasCrossings(selected) {
 }
 
 function exportShapeSuffix() {
-    return hornData.geometry ? `_${hornData.params.mouthShape}_${hornData.params.sectionPlane}` : '';
+    return hornData.geometry ? `_${hornData.params.mouthShape}_${HornCalculator.sectionIdentifier(hornData.params)}` : '';
 }
 
 function exportShapeDescription() {
     if (!hornData.geometry) return '';
     const params = hornData.params;
-    const plane = params.sectionPlane === 'horizontal' ? tr('horizontale', 'horizontal')
+    const plane = params.sectionPlane === 'custom' ? `${params.sectionAngle}°`
+        : params.sectionPlane === 'horizontal' ? tr('horizontale', 'horizontal')
         : params.sectionPlane === 'vertical' ? tr('verticale', 'vertical') : tr('diagonale à 45°', 'diagonal at 45°');
     const details = params.mouthShape === 'iwata'
         ? `${tr('ratio hauteur/largeur', 'height/width ratio')} ${params.iwataRatio}%`
