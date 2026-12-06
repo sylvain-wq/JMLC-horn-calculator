@@ -183,6 +183,10 @@ class HornCalculator {
             (!Number.isFinite(throatAngleDegrees) || throatAngleDegrees < 0 || throatAngleDegrees > 20)) {
             return { success: false, message: 'Le demi-angle de gorge doit être entre 0 et 20°.' };
         }
+        if (this.params.flangeThickness !== undefined &&
+            (!Number.isFinite(this.params.flangeThickness) || this.params.flangeThickness < 0)) {
+            return { success: false, message: 'Dimensions de flange invalides.' };
+        }
         const initial = this.calculateInitialParams();
 
         if (!Number.isFinite(initial.theta_0) || !Number.isFinite(initial.effectiveT) ||
@@ -224,6 +228,7 @@ class HornCalculator {
                 const h0 = this.calculateHalfLength(initial.S_throat, F);
                 x = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
                     ? 0 : -2 * h0 * Math.pow(Math.sin(initial.theta_0 / 2), 2) / initial.theta_0;
+                x -= this.params.flangeThickness || 0;
                 y = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
                     ? h0 : h0 * Math.sin(initial.theta_0) / initial.theta_0;
             } else {

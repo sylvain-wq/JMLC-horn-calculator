@@ -23,7 +23,7 @@ const englishText = {
     'Largeur extérieure de la flange (': 'Outer flange width (',
     'Hauteur extérieure de la flange (': 'Outer flange height (',
     'Épaisseur de la flange (': 'Flange thickness (',
-    'La gorge commence côté transducteur ; le profil interne traverse la flange. Les exports contiennent le profil interne sans le contour extérieur de la flange.': 'The throat begins on the driver side; the internal profile passes through the flange. Exports contain the internal profile without the outer flange outline.',
+    "La gorge commence côté transducteur ; le profil interne traverse la flange. Le raccord avec le horn est à X = 0. La flange occupe le début du profil calculé : la longueur totale n'augmente pas nécessairement de son épaisseur. Les exports conservent le profil intérieur complet sans le contour extérieur de la flange.": 'The throat begins on the driver side; the internal profile passes through the flange. The horn junction is at X = 0. The flange occupies the beginning of the calculated profile: the total length does not necessarily increase by its thickness. Exports retain the complete internal profile without the outer flange outline.',
     "⚠️ La flange n'est pas incluse dans les exports ; le profil intérieur complet est conservé.": '⚠️ The flange is not included in exports; the complete internal profile is retained.',
     'Ronde': 'Round',
     'Carrée': 'Square',
