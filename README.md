@@ -12,13 +12,13 @@ Application web interactive pour concevoir et visualiser des profils de horns ac
   - Unités de longueur : millimètres ou pouces
   - Vitesse du son (320-360 m/s)
   - Fréquence de coupure (20-20 000 Hz)
-  - Diamètre de la gorge (0,01-500 mm)
+  - Gorge ronde : diamètre ; gorge rectangulaire : largeur et hauteur (0,01-500 mm)
   - Type de horn : Hypex | Exponentielle | Hyperbolique
   - Demi-angle de gorge : automatique ou personnalisé de 0° à 20°
-  - Forme de la bouche : ronde, carrée, rectangulaire à gorge ronde ou inspirée Iwata
+  - Forme de la bouche : ronde, carrée, rectangulaire ou inspirée Iwata, sélectionnée par icônes
   - Rectangle : expansions horizontale et verticale indépendantes (25 à 300 %)
   - Iwata : ratio hauteur/largeur (20 à 200 %, 60 % par défaut)
-  - Pour les deux nouvelles formes : coupe 2D et export XY horizontal ou vertical
+  - Coupe 2D et export XY : horizontal, vertical ou diagonal à 45°
   - Angle de repli (90° à 360°, mesuré depuis la tangente initiale)
   - Fermeture facultative du repli en rouleau
   - Longueur de référence (0,01-20 000 mm, auto-calculée ou manuelle)
@@ -63,7 +63,7 @@ Un avertissement apparaît lorsque le diamètre dépasse la limite mathématique
 
 Le calcul prolonge le profil au-delà de la longueur de référence si nécessaire, jusqu'au premier passage à l'angle choisi. Le dernier point est interpolé. Le pas est adapté et le calcul est limité à 50 000 segments ; une erreur est affichée si l'angle ne peut pas être atteint. Le profil et le repli restent à valider avant fabrication.
 
-L'option « Fermer le repli en rouleau » ferme le bout arrondi sur le point situé un demi-tour avant l'extrémité. Une courbe de Bézier est tangente aux deux segments du profil ; sa taille est calculée automatiquement et ajustée si nécessaire pour éviter les croisements. Si le demi-tour n'existe pas ou si aucun raccord essayé n'évite le profil et l'axe, un avertissement est affiché et le profil reste ouvert. Le rouleau est une construction géométrique théorique, discrétisée en 256 segments et non un cercle exact ; il ne constitue pas une validation pour l'usinage.
+L'option « Fermer le repli en rouleau » ferme le bout arrondi sur le point situé un demi-tour avant l'extrémité. Une courbe de Bézier est tangente aux deux segments du profil ; sa taille est calculée automatiquement et ajustée si nécessaire pour éviter les croisements. Si le demi-tour n'existe pas ou si aucun raccord essayé n'évite le profil et l'axe, un avertissement est affiché et le profil reste ouvert. Le rouleau est une construction géométrique théorique, discrétisée en 256 segments et non un cercle exact ; il ne constitue pas une validation pour l'usinage. La fermeture est désactivée pour une gorge rectangulaire : les deux raccords ne constituent pas encore une surface fermée commune.
 
 Les coordonnées XY du rouleau figurent à la suite du profil dans les exports texte et CSV. Les colonnes Z, S, h et angle du CSV sont vides pour ces points, car ils ne correspondent pas à la loi acoustique. La vue 3D, les dimensions hors tout et les exports DXF/SVG comprennent aussi le rouleau.
 
@@ -71,13 +71,15 @@ Le nombre de points exportés est réglable avec un curseur ou un champ numériq
 
 Le sélecteur d'unités convertit les longueurs, les surfaces et les exports texte/CSV ; les calculs restent internes en millimètres. La vitesse du son reste exprimée en m/s. La vue 3D est une surface théorique simplifiée, sans épaisseur de paroi ni validation de fabrication.
 
-Les nouvelles formes partent d'un profil rond JMLC de référence et d'une gorge ronde. La transition progressive est définie par le rayon du profil, de la gorge jusqu'à son rayon maximal avant le rouleau. Pour le rectangle, les deux pourcentages multiplient indépendamment ce rayon maximal : 100 % correspond au rayon du profil rond de référence ; la section passe progressivement du cercle au rectangle. Pour l'Iwata, le contour passe progressivement du cercle à une superellipse arrondie, avec un décalage axial des côtés pour évoquer les bords courbés. C'est une construction paramétrique inspirée des images, **pas une reproduction ni une formule Iwata authentique**.
+Pour une gorge rectangulaire de largeur W et de hauteur H, deux profils JMLC distincts sont calculés avec la surface de gorge commune `S₀ = W × H`, les demi-dimensions respectives `W/2` et `H/2`, et les facteurs `F_H = 4H/W` et `F_V = 4W/H`. En mode angle personnalisé, le facteur T est recalculé séparément pour chaque axe. Les profils sont raccordés progressivement selon leur progression de repli ; leurs distances Z correspondantes peuvent différer. Le calcul numérique peut brièvement inverser l'angle : la synchronisation utilise son maximum cumulé avec un petit terme de distance (0,0001 rad) pour éviter des points répétés. Les axes et la géométrie interpolée constituent une extension théorique, **pas une simulation acoustique 3D validée**.
 
-Le ratio Iwata est la hauteur divisée par la largeur de la section correspondant au rayon maximal du profil rond de référence, avant rouleau. Modifier ce ratio conserve la surface de cette section **projetée perpendiculairement à l'axe**, égale à la surface du cercle de référence de rayon maximal. Le bord incurvé n'est pas plan ; cette surface projetée ne représente pas nécessairement l'ouverture physique. La vue 3D est maillée et reste approximative. La forme, le repli et le raccord de rouleau transformés peuvent se croiser ; ils ne sont validés ni acoustiquement ni pour fabrication.
+Pour une gorge ronde, la référence est le calcul JMLC circulaire. La bouche carrée est désormais raccordée progressivement à cette gorge ronde ; contrairement à l'ancien mode carré, la surface de gorge est donc circulaire. Les pourcentages du rectangle multiplient indépendamment les demi-dimensions des profils de référence à leur section équivalente. Son champ de ratio hauteur/largeur ajuste l'expansion verticale en conservant l'horizontale ; un ratio exigeant une expansion verticale hors de 25 à 300 % est refusé. Pour l'Iwata, le contour évolue progressivement vers une superellipse arrondie avec un décalage axial des côtés. C'est une construction paramétrique inspirée des images, **pas une reproduction ni une formule Iwata authentique**.
 
-La coupe choisie détermine le profil 2D, ses dimensions et les coordonnées XY exportées. La coupe opposée peut être sélectionnée séparément ; aucun export ne contient la surface 3D complète. Les valeurs Z, S, h et angle restent celles du modèle rond JMLC de référence : elles ne décrivent pas les fronts d'onde réels de la géométrie transformée. Les exports texte les signalent et le CSV utilise des noms de colonnes `reference`. Pour les nouvelles formes, les deux coupes principales sont vérifiées pour les croisements et un avertissement est affiché si nécessaire. Les exports simplifiés sont aussi vérifiés sur la coupe sélectionnée. Ces vérifications ne garantissent pas l'absence de défauts ailleurs dans la surface.
+Le ratio Iwata est la hauteur divisée par la largeur de la section équivalente avant rouleau. Pour une gorge ronde, celle-ci est définie par le rayon maximal du profil de référence ; pour une gorge rectangulaire, c'est la section où le produit des demi-dimensions des deux profils raccordés est maximal. Modifier le ratio conserve la surface **projetée perpendiculairement à l'axe**, égale respectivement à πr² ou à π·demi-largeur·demi-hauteur des profils de référence à cette section. Le bord incurvé n'est pas plan : cette surface projetée ne représente pas nécessairement l'ouverture physique. La vue 3D est maillée et reste approximative ; aucune de ces formes n'est validée pour fabrication.
 
-Les cartes de directivité supposent une ouverture plane uniformément excitée dans un écran infini, en champ lointain : ouverture circulaire pour un horn rond, carrée pour un horn carré, et rectangulaire idéale pour les nouvelles formes. Les dimensions équivalentes des nouvelles formes sont celles de la section au rayon maximal du profil rond de référence, avant rouleau. Ce rectangle idéal ne modélise ni les coins arrondis ni les bords courbés ; il ne représente pas nécessairement la bouche physique. Les plans horizontal et vertical sont identiques pour les formes ronde et carrée ; ils peuvent différer pour les nouvelles formes. Le plan diagonal est une coupe à 45° entre les deux. Les cartes montrent les niveaux relatifs à l'axe entre −90° et +90°, avec des graduations de 15° ; les valeurs inférieures à −40 dB sont écrêtées visuellement. La fréquence est logarithmique, de la fréquence de coupure à 20 kHz (une seule fréquence à 20 kHz). Le modèle ne simule ni la chambre, ni les réflexions, ni la géométrie acoustique réelle du profil ou du rouleau ; il ne prédit pas le gain absolu ou le renforcement acoustique réel.
+La coupe choisie détermine le profil 2D, ses dimensions et les coordonnées XY exportées. Elle peut être horizontale, verticale ou diagonale à 45° ; aucun export ne contient la surface 3D complète. Z, S, h et angle sont des valeurs des calculs de référence, interpolées entre les deux axes en diagonale : elles ne décrivent pas les fronts d'onde réels de la surface transformée. Les exports texte les signalent et le CSV utilise des noms de colonnes `reference`. Les trois coupes de la géométrie transformée et la coupe exportée simplifiée sont vérifiées pour les croisements ; ces vérifications ne garantissent pas l'absence de défauts ailleurs dans la surface.
+
+Les cartes de directivité supposent une ouverture plane uniformément excitée dans un écran infini, en champ lointain : ouverture circulaire pour une bouche ronde et rectangulaire idéale pour les autres formes. Les dimensions utilisées sont celles de la section équivalente décrite ci-dessus. Ce modèle ne tient pas compte des coins arrondis ni des bords courbés et ne représente pas nécessairement la bouche physique. Les plans horizontal et vertical peuvent différer ; le plan diagonal est une coupe à 45° entre les deux. Les cartes montrent les niveaux relatifs à l'axe entre −90° et +90°, avec des graduations de 15° ; les valeurs inférieures à −40 dB sont écrêtées visuellement. La fréquence est logarithmique, de la fréquence de coupure à 20 kHz. Le modèle ne simule ni la chambre, ni les réflexions, ni la géométrie acoustique réelle ; il ne prédit pas le gain absolu ou le renforcement acoustique réel.
 
 L'angle de gorge est le demi-angle entre l'axe et une paroi. En mode automatique, il est calculé comme dans le tableur. En mode personnalisé, le facteur T est recalculé et le type d'expansion sélectionné n'est plus imposé ; le facteur obtenu peut dépasser 1. Le profil commence au rayon de gorge indiqué, avec une tangente à l'angle choisi. À 0°, le rayon initial est infini (front plan). Cette adaptation est une extension théorique, non validée acoustiquement ni pour la fabrication.
 En mode personnalisé ou avec rouleau, les coordonnées du tableau, du rapport et des exports texte/CSV sont affichées avec neuf décimales pour conserver les petits segments, y compris en pouces.
@@ -114,10 +116,7 @@ Cette relation impose `dh/dz` à la gorge égal à `sin(α)`, avec `z` et `h` en
 h(z) = √(4·S(z)/F) / 2
 ```
 
-Où:
-- **F** = facteur forme bouche
-  - Ronde: π
-  - Carrée: 4
+Où **F** est le facteur de la référence de calcul : π pour une gorge ronde ; pour une gorge rectangulaire, `F_H = 4H/W` et `F_V = 4W/H`. Les sections 3D transformées ne sont pas déduites de cette relation seule.
 
 ### Coordonnées Cartésiennes
 

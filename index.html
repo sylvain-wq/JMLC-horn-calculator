@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JMLC - Calculatrice de horn acoustique</title>
     <script src="js/vendor/chart.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=directivity2">
+    <link rel="stylesheet" href="css/style.css?v=throat2">
 </head>
 <body>
     <div class="container">
@@ -42,11 +42,22 @@
                         <input type="number" id="freq_cutoff" name="freq_cutoff" min="20" max="20000" value="340" step="any">
                     </div>
                     
-                    <div class="form-group">
+                    <fieldset class="unit-toggle">
+                        <legend>Forme de la gorge</legend>
+                        <label><input type="radio" name="throat_shape" value="round" checked> Ronde</label>
+                        <label><input type="radio" name="throat_shape" value="rectangle"> Rectangulaire</label>
+                    </fieldset>
+                    <div class="form-group" id="round_throat_settings">
                         <label for="diameter_throat">Diamètre de la gorge (<span class="length-unit">mm</span>)</label>
                         <input type="number" id="diameter_throat" name="diameter_throat" min="0.01" max="500" value="50.8" step="any">
-                        <div id="throat_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
                     </div>
+                    <div class="form-group" id="rect_throat_settings" hidden>
+                        <label for="width_throat">Largeur horizontale de la gorge (<span class="length-unit">mm</span>)</label>
+                        <input type="number" id="width_throat" min="0.01" max="500" value="50.8" step="any" disabled>
+                        <label for="height_throat">Hauteur verticale de la gorge (<span class="length-unit">mm</span>)</label>
+                        <input type="number" id="height_throat" min="0.01" max="500" value="25.4" step="any" disabled>
+                    </div>
+                    <div id="throat_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
                     
                     <div class="form-group">
                         <label>Type de horn</label>
@@ -71,35 +82,45 @@
                         <small>En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.</small>
                     </div>
                     
-                    <div class="form-group">
-                        <label>Forme de la bouche</label>
-                        <select id="mouth_shape" name="mouth_shape">
-                            <option value="pi" selected>Ronde (F=π)</option>
-                            <option value="4">Carrée (F=4)</option>
-                            <option value="rectangle">Rectangulaire (gorge ronde)</option>
-                            <option value="iwata">Inspirée Iwata (gorge ronde)</option>
-                        </select>
-                    </div>
+                    <fieldset class="shape-picker">
+                        <legend>Forme de la bouche</legend>
+                        <label><input type="radio" name="mouth_shape" value="pi" checked>
+                            <svg viewBox="0 0 64 48" aria-hidden="true"><ellipse cx="32" cy="24" rx="23" ry="22"/><ellipse cx="32" cy="24" rx="14" ry="13"/><circle cx="32" cy="24" r="4"/></svg>
+                            <span>Ronde</span></label>
+                        <label><input type="radio" name="mouth_shape" value="4">
+                            <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="10" y="2" width="44" height="44"/><rect x="19" y="11" width="26" height="26" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
+                            <span>Carrée</span></label>
+                        <label><input type="radio" name="mouth_shape" value="rectangle">
+                            <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="8" width="58" height="32"/><rect x="16" y="14" width="32" height="20" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
+                            <span>Rectangulaire</span></label>
+                        <label><input type="radio" name="mouth_shape" value="iwata">
+                            <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M4 10 Q32 3 60 10 Q60 42 32 42 Q4 42 4 10Z"/><path d="M14 14 Q32 9 50 14 Q49 34 32 35 Q15 34 14 14Z"/><circle cx="32" cy="24" r="4"/></svg>
+                            <span>Inspirée Iwata</span></label>
+                    </fieldset>
 
                     <div class="form-group" id="rectangle_settings" hidden>
                         <label for="horizontal_expansion">Expansion horizontale (%)</label>
                         <input type="number" id="horizontal_expansion" min="25" max="300" step="any" value="100">
                         <label for="vertical_expansion">Expansion verticale (%)</label>
                         <input type="number" id="vertical_expansion" min="25" max="300" step="any" value="100">
-                        <small>Pourcentage de la demi-largeur du profil rond de référence, à son maximum.</small>
+                        <small>Pourcentage de la demi-largeur de chaque axe de référence à la section équivalente.</small>
+                        <label for="rectangle_ratio">Ratio de sortie hauteur / largeur (%)</label>
+                        <input type="number" id="rectangle_ratio" min="0.000001" step="any" value="100">
+                        <small>Modifier le ratio ajuste l'expansion verticale ; l'expansion horizontale reste fixe.</small>
                     </div>
                     <div class="form-group" id="iwata_settings" hidden>
                         <label for="iwata_ratio">Hauteur / largeur à l’ouverture équivalente (%)</label>
                         <input type="number" id="iwata_ratio" min="20" max="200" step="any" value="60">
                         <small>La surface projetée est conservée lorsque le ratio change.</small>
                     </div>
-                    <div class="form-group" id="section_settings" hidden>
+                    <div class="form-group" id="section_settings">
                         <label for="section_plane">Coupe 2D et export XY</label>
                         <select id="section_plane">
                             <option value="horizontal">Horizontale</option>
                             <option value="vertical">Verticale</option>
+                            <option value="diagonal">Diagonale à 45°</option>
                         </select>
-                        <small>Géométrie approximative non validée acoustiquement ni pour fabrication. Les valeurs S et h restent celles du modèle rond JMLC de référence ; les exports XY sont uniquement la coupe sélectionnée, pas un modèle 3D.</small>
+                        <small id="geometry_note" hidden>Géométrie approximative non validée acoustiquement ni pour fabrication. Les valeurs S et h sont celles des calculs de référence ; les exports XY contiennent uniquement la coupe sélectionnée, pas un modèle 3D.</small>
                     </div>
                     <div id="shape_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
                     
@@ -114,6 +135,7 @@
                         <label><input type="radio" name="close_roll" value="no" checked> Non</label>
                         <label><input type="radio" name="close_roll" value="yes"> Oui</label>
                     </fieldset>
+                    <small id="roll_dual_notice" hidden>La fermeture du rouleau n'est pas disponible pour une gorge rectangulaire.</small>
                     <div id="roll_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
 
                     <div class="form-group">
@@ -183,7 +205,7 @@
                         Ouverture uniformément excitée, supposée plane et rayonnant dans un écran infini.
                         Le profil, le rouleau, les réflexions et la chambre ne sont pas modélisés.
                     </div>
-                    <p class="directivity-help">L’ouverture équivalente utilise la section de largeur maximale du profil de référence avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Pour les formes rectangulaire et inspirée Iwata, la directivité suppose une ouverture rectangulaire idéale aux dimensions équivalentes, sans modéliser les coins arrondis ni les bords courbés.</p>
+                    <p class="directivity-help">L’ouverture équivalente utilise la section maximale des profils de référence avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Pour les bouches carrée, rectangulaire et inspirée Iwata, la directivité suppose une ouverture rectangulaire idéale aux dimensions équivalentes, sans modéliser les coins arrondis ni les bords courbés.</p>
                     <p id="directivity_aperture" class="directivity-help"></p>
                     <p class="directivity-help">Fréquence en échelle logarithmique ; angle de −90° à +90°. Les valeurs sous −40 dB sont limitées à −40 dB sur la carte.</p>
                     <div class="directivity-map"><canvas id="directivity_horizontal" width="640" height="305" role="img"></canvas></div>
@@ -229,11 +251,11 @@
         </div>
     </div>
     
-    <script src="js/calculator.js?v=shapes1"></script>
-    <script src="js/profile3d.js?v=shapes1"></script>
-    <script src="js/directivity.js?v=shapes1"></script>
-    <script src="js/i18n.js?v=shapes1"></script>
-    <script src="js/ui.js?v=shapes1"></script>
-    <script src="js/export.js?v=shapes1"></script>
+    <script src="js/calculator.js?v=throat2"></script>
+    <script src="js/profile3d.js?v=throat2"></script>
+    <script src="js/directivity.js?v=throat2"></script>
+    <script src="js/i18n.js?v=throat2"></script>
+    <script src="js/ui.js?v=throat2"></script>
+    <script src="js/export.js?v=throat2"></script>
 </body>
 </html>
