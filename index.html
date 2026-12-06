@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JMLC - Générateur de horn acoustique</title>
+    <script src="js/vendor/chart.min.js"></script>
+    <link rel="stylesheet" href="css/style.css?v=mouse3">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button type="button" id="language_toggle" class="language-toggle">English</button>
+            <h1>Générateur de horn acoustique JMLC</h1>
+            <p>Conception et visualisation de profils de horns acoustiques exponentiels/hyperboliques</p>
+            <small>Basé sur la calculatrice de J.M. Le Cléac'h (1998)</small>
+            <p class="header-notice">Projet expérimental : validez les résultats en les comparant à l'ancien calculateur Excel. L'auteur n'est pas responsable des résultats.</p>
+            <p class="header-contact"><span>Application de Sylvain Paquette</span>
+                <a href="mailto:sylvain@sylvainpaquette.com" class="email-link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span class="visually-hidden">Envoyer un courriel à Sylvain Paquette</span></a>
+            </p>
+            <p class="header-feedback">Merci de me rapporter tout problème ou piste d'amélioration par courriel.</p>
+            <button type="button" id="guide_open" class="guide-open" aria-expanded="false" aria-controls="guide_panel">Aide : comment utiliser le générateur</button>
+        </div>
+        
+        <div class="content">
+            <!-- CONFIGURATEUR (LEFT) -->
+            <div class="section configurator">
+                <h2>Configurateur</h2>
+                
+                <div class="info-box">
+                    Le profil se met à jour automatiquement lorsque vous modifiez les paramètres.
+                </div>
+                
+                <form id="config_form">
+                    <fieldset class="unit-toggle">
+                        <legend>Unités de longueur</legend>
+                        <label><input type="radio" name="length_unit" value="mm" checked> Millimètres (mm)</label>
+                        <label><input type="radio" name="length_unit" value="in"> Pouces (in)</label>
+                    </fieldset>
+                    <div class="form-group">
+                        <label for="speed_sound">Vitesse du son (m/s)</label>
+                        <input type="number" id="speed_sound" name="speed_sound" min="320" max="360" value="344" step="any">
+                        <small>18°C: 341 | 21°C: 344 | 25°C: 346</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="freq_cutoff">Fréquence de coupure (Hz)</label>
+                        <input type="number" id="freq_cutoff" name="freq_cutoff" min="20" max="20000" value="340" step="any">
+                    </div>
+                    
+                    <div class="control-group" role="group" aria-labelledby="throat_shape_label">
+                        <fieldset class="unit-toggle">
+                            <legend id="throat_shape_label">Forme de la gorge</legend>
+                            <label><input type="radio" name="throat_shape" value="round" checked> Ronde</label>
+                            <label><input type="radio" name="throat_shape" value="rectangle"> Rectangulaire</label>
+                        </fieldset>
+                        <div class="form-group" id="round_throat_settings">
+                            <label for="diameter_throat">Diamètre de la gorge (<span class="length-unit">mm</span>)</label>
+                            <input type="number" id="diameter_throat" name="diameter_throat" min="0.01" max="500" value="50.8" step="any">
+                        </div>
+                        <div class="form-group" id="rect_throat_settings" hidden>
+                            <label for="width_throat">Largeur horizontale de la gorge (<span class="length-unit">mm</span>)</label>
+                            <input type="number" id="width_throat" min="0.01" max="500" value="50.8" step="any" disabled>
+                            <label for="height_throat">Hauteur verticale de la gorge (<span class="length-unit">mm</span>)</label>
+                            <input type="number" id="height_throat" min="0.01" max="500" value="25.4" step="any" disabled>
+                        </div>
+                        <div id="throat_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
+
+                        <div class="form-group">
+                            <label for="throat_angle_mode">Angle de départ à la gorge</label>
+                            <select id="throat_angle_mode" name="throat_angle_mode">
+                                <option value="auto" selected>Automatique (tableur)</option>
+                                <option value="manual">Personnalisé</option>
+                            </select>
+                            <div id="throat_angle_group" hidden>
+                                <label for="throat_angle">Demi-angle entre l'axe et la paroi (°)</label>
+                                <input type="number" id="throat_angle" name="throat_angle" min="0" max="20" value="0" step="any" disabled>
+                            </div>
+                            <small>En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.</small>
+                        </div>
+                    </div>
+
+                    <div class="control-group" role="group" aria-labelledby="flange_label">
+                        <fieldset class="unit-toggle">
+                            <legend id="flange_label">Flange de montage</legend>
+                            <label><input type="checkbox" id="flange_enabled"> Ajouter une flange à la gorge</label>
+                        </fieldset>
+                        <div id="flange_settings" hidden>
+                            <div class="form-group" id="flange_round_settings">
+                                <label for="flange_diameter">Diamètre extérieur de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_diameter" min="0.01" max="20000" value="100" step="any" disabled>
+                            </div>
+                            <div class="form-group" id="flange_rect_settings" hidden>
+                                <label for="flange_width">Largeur extérieure de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_width" min="0.01" max="20000" value="100" step="any" disabled>
+                                <label for="flange_height">Hauteur extérieure de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_height" min="0.01" max="20000" value="75" step="any" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label for="flange_thickness">Épaisseur de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_thickness" min="0.01" max="20000" value="10" step="any" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label for="bolt_pattern">Perçage de fixation</label>
+                                <select id="bolt_pattern" disabled>
+                                    <option value="none">Aucun trou</option>
+                                    <option value="bc2">B&amp;C 1″ — 2 trous, cercle 76 mm (M6)</option>
+                                    <option value="bc3">B&amp;C 1″ — 3 trous, cercle 57 mm (M6)</option>
+                                    <option value="jbl4">JBL / EV 2″ — 4 trous, cercle 101,6 mm (1/4″)</option>
+                                    <option value="ev4">EV 1,3″ — 4 trous, cercle 88,9 mm (1/4″)</option>
+                                    <option value="custom">Sur mesure</option>
+                                </select>
+                            </div>
+                            <div id="bolt_settings" hidden>
+                                <div id="bolt_custom_settings" hidden>
+                                    <div class="form-group">
+                                        <label for="bolt_circle">Diamètre du cercle de perçage (<span class="length-unit">mm</span>)</label>
+                                        <input type="number" id="bolt_circle" min="0.01" max="20000" step="any" value="76" disabled>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="bolt_count">Nombre de trous</label>
+                                        <input type="number" id="bolt_count" min="1" max="100" step="1" value="2" disabled>
+                                        <small>De 1 à 100 trous, répartis uniformément sur le cercle.</small>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="bolt_diameter">Diamètre des trous traversants (<span class="length-unit">mm</span>)</label>
+                                    <input type="number" id="bolt_diameter" min="0.01" max="100" step="any" value="6.6" disabled>
+                                    <small>Trous lisses, non filetés. Vérifiez le diamètre et la compatibilité avec votre moteur.</small>
+                                </div>
+                                <div class="form-group">
+                                    <label for="bolt_rotation">Rotation des trous : <span id="bolt_rotation_value">0</span>°</label>
+                                    <input type="range" id="bolt_rotation" min="0" max="90" value="0" step="1" disabled>
+                                </div>
+                            </div>
+                            <small>La gorge commence côté transducteur ; la courbe JMLC traverse la flange et se poursuit dans le horn. Le raccord est à X = 0 et l'angle de repli est mesuré depuis ce raccord. Les exports de coupe conservent le profil intérieur sans la flange ; le STEP 3D inclut son volume.</small>
+                        </div>
+                        <svg id="guide_arrow" class="guide-arrow" aria-hidden="true" hidden>
+                            <defs><marker id="guide_arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+                            <line id="guide_line" marker-end="url(#guide_arrowhead)"/>
+                        </svg>
+                        <section id="guide_panel" class="guide-panel" aria-labelledby="guide_title" hidden>
+                            <h2 id="guide_title">Guide d'utilisation</h2>
+                            <div aria-live="polite">
+                                <div class="guide-step"><strong>1 / 4</strong><p>Configurez le horn dans cette section : gorge, forme, repli et flange au besoin.</p></div>
+                                <div class="guide-step" hidden><strong>2 / 4</strong><p>Choisissez une épaisseur de paroi supérieure à zéro pour créer et exporter un solide STEP. À zéro, la vue 3D montre seulement la surface.</p></div>
+                                <div class="guide-step" hidden><strong>3 / 4</strong><p>Visualisez le profil en 2D ou en 3D, puis utilisez les commandes de l'onglet choisi pour exporter un fichier.</p></div>
+                                <div class="guide-step" hidden><strong>4 / 4</strong><p>Utilisez le fichier pour construire votre horn ! Vérifiez d'abord le profil, les dimensions et la compatibilité des pièces.</p></div>
+                            </div>
+                            <div class="guide-actions">
+                                <button type="button" id="guide_previous">Précédent</button>
+                                <button type="button" id="guide_next"><span id="guide_next_label">Suivant</span><span id="guide_finish_label" hidden>Terminer</span></button>
+                                <button type="button" id="guide_close">Fermer</button>
+                            </div>
+                            <p class="guide-mouse-hint">Ouvrez l'œil : attention aux petites souris vertes !</p>
+                        </section>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Type de horn</label>
+                        <select id="horn_type" name="horn_type">
+                            <option value="0.707">Hypex (T=0.707)</option>
+                            <option value="1" selected>Exponentielle (T=1)</option>
+                            <option value="0">Hyperbolique (T=0)</option>
+                        </select>
+                        <small id="horn_type_custom_note" hidden>Le facteur T est calculé à partir de l'angle personnalisé.</small>
+                    </div>
+                    
+                    <div class="control-group" role="group" aria-labelledby="mouth_shape_label">
+                        <fieldset class="shape-picker">
+                            <legend id="mouth_shape_label">Forme de la sortie</legend>
+                            <label><input type="radio" name="mouth_shape" value="pi" checked>
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><ellipse cx="32" cy="24" rx="23" ry="22"/><ellipse cx="32" cy="24" rx="14" ry="13"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Ronde</span></label>
+                            <label><input type="radio" name="mouth_shape" value="4">
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="10" y="2" width="44" height="44"/><rect x="19" y="11" width="26" height="26" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Carrée</span></label>
+                            <label><input type="radio" name="mouth_shape" value="rectangle">
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="3" y="8" width="58" height="32"/><rect x="16" y="14" width="32" height="20" rx="5"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Rectangulaire</span></label>
+                            <label><input type="radio" name="mouth_shape" value="iwata">
+                                <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="7" width="56" height="34" rx="13"/><rect x="14" y="12" width="36" height="24" rx="10"/><circle cx="32" cy="24" r="4"/></svg>
+                                <span>Inspirée Iwata</span></label>
+                        </fieldset>
+
+                        <div class="form-group" id="rectangle_settings" hidden>
+                            <label for="horizontal_expansion">Expansion horizontale (%)</label>
+                            <input type="number" id="horizontal_expansion" min="25" max="300" step="any" value="100">
+                            <label for="vertical_expansion">Expansion verticale (%)</label>
+                            <input type="number" id="vertical_expansion" min="25" max="300" step="any" value="100">
+                            <small>Pourcentage de la demi-largeur de chaque axe de référence à la section équivalente.</small>
+                            <label for="rectangle_ratio">Ratio de sortie hauteur / largeur (%)</label>
+                            <input type="number" id="rectangle_ratio" min="0.000001" step="any" value="100">
+                            <small>Modifier le ratio ajuste l'expansion verticale ; l'expansion horizontale reste fixe.</small>
+                        </div>
+                        <div class="form-group" id="iwata_settings" hidden>
+                            <label for="iwata_ratio">Hauteur / largeur à l’ouverture équivalente (%)</label>
+                            <input type="number" id="iwata_ratio" min="20" max="200" step="any" value="60">
+                            <small>La surface projetée est conservée lorsque le ratio change.</small>
+                        </div>
+                        <div class="form-group" id="geometry_model_settings" hidden>
+                            <label for="geometry_model">Modèle de raccordement</label>
+                            <select id="geometry_model" disabled>
+                                <option value="axis">Interpolation des deux axes</option>
+                                <option value="directional" selected>Profils directionnels (expérimental)</option>
+                            </select>
+                            <small>Le mode expérimental calcule plusieurs plans à partir de la loi de référence. Aucun des deux modèles n'est validé acoustiquement.</small>
+                        </div>
+                        <div id="shape_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="turn_angle">Angle de repli : <output id="turn_angle_val" for="turn_angle">360</output>°</label>
+                        <input type="range" id="turn_angle" name="turn_angle" min="45" max="360" value="360" step="1">
+                        <small>Rotation de la tangente depuis la gorge ou, si la flange est activée, depuis le raccord flange-horn.</small>
+                    </div>
+
+                    <fieldset class="unit-toggle">
+                        <legend>Fermer le repli en rouleau</legend>
+                        <label><input type="radio" name="close_roll" value="no" checked> Non</label>
+                        <label><input type="radio" name="close_roll" value="yes"> Oui</label>
+                    </fieldset>
+                    <small id="roll_dual_notice" hidden>La fermeture du rouleau n'est pas disponible pour une gorge rectangulaire.</small>
+                    <div id="roll_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
+
+                    <div class="form-group" hidden>
+                        <label for="max_length">Longueur de référence (<span class="length-unit">mm</span>)</label>
+                        <input type="number" id="max_length" name="max_length" value="4089" step="any" min="0.01" max="20000">
+                        <small>Estimée selon la fréquence et utilisée pour le pas de calcul. Le profil peut la dépasser pour atteindre l'angle choisi.</small>
+                    </div>
+                </form>
+
+                <div class="form-group">
+                    <label for="wall_thickness">Épaisseur de paroi (<span class="length-unit">mm</span>)</label>
+                    <input type="number" id="wall_thickness" min="0" step="any" value="0">
+                    <small>0 : surface seule. La matière est ajoutée à l’extérieur en 3D ; le profil intérieur et les exports de coupe restent inchangés.</small>
+                    <small id="wall_thickness_error" role="status" hidden></small>
+                </div>
+
+                <div id="status_message" class="status-message"></div>
+                
+                <div class="button-group">
+                    <button type="button" class="btn-reset" onclick="resetForm()">Réinitialiser</button>
+                </div>
+            </div>
+            
+            <!-- VISUALISEUR (RIGHT) -->
+            <div class="section visualizer">
+                <h2>Visualiseur</h2>
+                
+                <div class="tabs">
+                    <button class="tab-button" data-tab="chart">Graphique</button>
+                    <button class="tab-button active" data-tab="profile">Vue et création de profil 2D</button>
+                    <button class="tab-button" data-tab="profile3d">Vue et création d’objet 3D</button>
+                    <button class="tab-button" data-tab="directivity">Directivité</button>
+                    <button class="tab-button" data-tab="data">Données</button>
+                </div>
+                
+                <div id="chart_tab" class="tab-content">
+                    <div class="chart-container">
+                        <canvas id="hornChart"></canvas>
+                    </div>
+                </div>
+                
+                <div id="profile_tab" class="tab-content active">
+                    <div class="form-group" id="section_settings">
+                        <label for="section_plane">Coupe affichée en 2D</label>
+                        <select id="section_plane">
+                            <option value="horizontal">Horizontale</option>
+                            <option value="vertical">Verticale</option>
+                            <option value="diagonal">Diagonale à 45°</option>
+                            <option value="custom" hidden>Angle personnalisé</option>
+                        </select>
+                        <label for="section_angle">Angle de coupe : <output id="section_angle_val" for="section_angle">0</output>°</label>
+                        <input type="range" id="section_angle" min="0" max="90" value="0" step="1">
+                        <small>0° : horizontal ; 90° : vertical.</small>
+                        <small id="geometry_note" hidden>Géométrie approximative non validée acoustiquement ni pour fabrication. Les valeurs S et h sont celles des calculs de référence ; les exports XY contiennent uniquement la coupe choisie pour l'export, pas un modèle 3D.</small>
+                    </div>
+                    <div class="canvas-container profile-main">
+                        <div class="profile-drawing">
+                            <canvas id="profileCanvas" width="640" height="480" role="img" aria-label="Profil 2D du horn"></canvas>
+                            <div id="flange_rear_view" class="flange-rear" hidden>
+                                <h3>Flange vue de derrière</h3>
+                                <canvas id="flangeRearCanvas" width="280" height="280" role="img" aria-label="Flange vue de derrière, côté moteur"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="profile3d-help">Contour orange : limite extérieure de la paroi dans la coupe du maillage 3D. La flange reste inchangée. Cette vue ne confirme pas la validité du STEP.</p>
+                    <p class="profile3d-help">Pointillés bleus : projection des trous de flange sur le plan de la vue, même lorsque ce plan ne traverse pas les trous.</p>
+                    <p class="profile3d-help">Après un export STEP rond avec rouleau, les pointillés rouges signalent les empiètements détectés sur le profil intérieur. La fusion est appliquée au STEP, pas à l'aperçu.</p>
+                    <div class="control-group form-group" role="group" aria-labelledby="export_angle_label">
+                        <div id="flange_export_warning" class="warning-box" role="status" hidden>⚠️ Les exports de coupe excluent la flange ; seul le STEP 3D inclut son volume.</div>
+                        <label id="export_angle_label" for="export_angle">Angle de coupe à exporter : <output id="export_angle_val" for="export_angle">0</output>°</label>
+                        <input type="range" id="export_angle" min="0" max="90" value="0" step="1">
+                        <small>0° : horizontal ; 90° : vertical. Indépendant de la vue 2D.</small>
+                        <label for="export_point_count">Nombre de points à exporter</label>
+                        <input type="number" id="export_point_count" min="20" step="1" required disabled aria-describedby="export_count_help export_info">
+                        <input type="range" id="export_point_slider" min="20" max="20" step="1" value="20" disabled aria-label="Régler le nombre de points à exporter" aria-describedby="export_count_help export_info">
+                        <small id="export_count_help">Pour une moitié du profil, rouleau compris. Moins de points simplifie la courbe : vérifiez le résultat avant usinage.</small>
+                        <button class="btn-export" id="export_btn" onclick="exportData('txt')" disabled>
+                            Exporter XY (Texte)
+                        </button>
+                        <button class="btn-export" id="export_csv_btn" onclick="exportData('csv')" disabled>
+                            Exporter CSV
+                        </button>
+                        <div class="export-info" id="export_info"></div>
+                    </div>
+                </div>
+
+                <div id="profile3d_tab" class="tab-content">
+                    <div class="canvas-container">
+                        <canvas id="profile3dCanvas" width="640" height="480" tabindex="0" role="img" aria-label="Vue 3D interactive du profil de horn"></canvas>
+                    </div>
+                    <p class="profile3d-help">Glissez avec la souris pour tourner, utilisez la molette pour zoomer ou les flèches du clavier pour pivoter.</p>
+                    <p class="profile3d-help">Épaisseur suivant les normales du maillage, approximative aux coins et aux replis. Flange inchangée ; raccords et intersections à vérifier avant fabrication.</p>
+                    <button type="button" class="btn-reset profile3d-reset" id="reset_3d">Réinitialiser la vue</button>
+                    <button type="button" id="export_step_btn" aria-describedby="step_export_help" disabled>Exporter le solide (.STEP)</button>
+                    <a id="download_step_link" class="step-download" hidden>Télécharger le STEP préparé</a>
+                    <p id="step_export_help" class="profile3d-help">Pour exporter un modèle STEP, choisissez une épaisseur de paroi supérieure à zéro.</p>
+                    <p class="profile3d-help">STEP en millimètres : parois pleines et flange réunies en une seule pièce, intérieur creux conservé. Modèle importé sans historique paramétrique ; formes non rondes facettées. Le moteur CAO local (environ 31 Mo) se charge au premier export.</p>
+                    <p id="step_export_status" class="profile3d-help" role="status" hidden></p>
+                </div>
+                
+                <div id="directivity_tab" class="tab-content">
+                    <div class="info-box">
+                        Estimation idéale en champ lointain, normalisée à 0 dB sur l’axe : ce n’est pas un gain acoustique absolu.
+                        Ouverture uniformément excitée, supposée plane et rayonnant dans un écran infini.
+                        Le profil, le rouleau, les réflexions et la chambre ne sont pas modélisés.
+                    </div>
+                    <p class="directivity-help">L’ouverture équivalente utilise la section maximale des profils de référence avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Pour les bouches carrée, rectangulaire et inspirée Iwata, la directivité suppose une ouverture rectangulaire idéale aux dimensions équivalentes, sans modéliser les coins arrondis ni les bords courbés.</p>
+                    <p id="directivity_aperture" class="directivity-help"></p>
+                    <p class="directivity-help">Fréquence en échelle logarithmique ; angle de +90° à −90°, par paliers de 2,5 dB. Sous −17,5 dB, tout est regroupé dans la dernière couleur. Le dernier graphique fait tourner le plan de coupe de 10° par seconde sur 360°.</p>
+                    <div class="directivity-map"><canvas id="directivity_horizontal" width="640" height="305" role="img"></canvas></div>
+                    <div class="directivity-map"><canvas id="directivity_vertical" width="640" height="305" role="img"></canvas></div>
+                    <div class="directivity-map"><canvas id="directivity_diagonal" width="640" height="305" role="img"></canvas></div>
+                </div>
+
+                <div id="data_tab" class="tab-content">
+                    <div class="data-controls">
+                        <input type="text" id="search_data" placeholder="Rechercher...">
+                    </div>
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <td>#</td>
+                                <td>z (<span class="length-unit">mm</span>)</td>
+                                <td>S (<span class="area-unit">mm²</span>)</td>
+                                <td>h (<span class="length-unit">mm</span>)</td>
+                                <td>x (<span class="length-unit">mm</span>)</td>
+                                <td>y (<span class="length-unit">mm</span>)</td>
+                            </tr>
+                        </thead>
+                        <tbody id="data_table">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #999;">Aucun profil valide</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <details class="calculated-params">
+                    <summary>Paramètres calculés</summary>
+                    <table class="params-table">
+                        <tbody id="params_table">
+                            <tr>
+                                <td colspan="2" style="text-align: center; color: #999;">Aucun profil valide</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <template id="mouse_template">
+        <svg viewBox="0 0 40 30" aria-hidden="true">
+            <path d="M13 24C5 28 2 24 4 20" fill="none" stroke="#81ac36" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="22" cy="21" rx="12" ry="7" fill="#8fc638"/>
+            <circle cx="30" cy="14" r="6" fill="#a5cf2d"/>
+            <circle cx="25" cy="8" r="4" fill="#a5cf2d"/>
+            <circle cx="32" cy="7" r="3.5" fill="#a5cf2d"/>
+            <circle cx="25" cy="8" r="2" fill="#d5eda4"/>
+            <circle cx="32" cy="7" r="1.7" fill="#d5eda4"/>
+            <circle cx="32" cy="13" r="1.1" fill="#151815"/>
+            <circle cx="36" cy="16" r="1.1" fill="#e1a6a6"/>
+        </svg>
+    </template>
+    <script src="js/calculator.js?v=flange7"></script>
+    <script src="js/profile3d.js?v=custombolt1"></script>
+    <script src="js/directivity.js?v=bands4"></script>
+    <script src="js/i18n.js?v=mouse2"></script>
+    <script src="js/ui.js?v=flangerear2"></script>
+    <script src="js/export.js?v=rollmerge1"></script>
+    <script src="js/step-export.js?v=bolts1"></script>
+    <script src="js/help.js?v=guide1"></script>
+    <script src="js/mouse.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Test - JMLC Horn Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        h1 { color: #667eea; }
+        h2 { color: #764ba2; }
+        pre {
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .info { color: #0066cc; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background: #667eea;
+            color: white;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        button:hover { background: #5568d3; }
+        .result-good { background: #d4edda; }
+        .result-warning { background: #fff3cd; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Tests - JMLC Horn Calculator</h1>
+    
+    <div class="test-section">
+        <h2>✅ Test 1: Chargement des Modules JavaScript</h2>
+        <div id="test1"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>✅ Test 2: Instanciation HornCalculator</h2>
+        <div id="test2"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>✅ Test 3: Calcul Référence (50 Hz)</h2>
+        <div id="test3"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>✅ Test 4: Comparaison Excel vs JavaScript</h2>
+        <div id="test4"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>✅ Test 5: Exports Multiples</h2>
+        <div id="test5"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 6: Angle de repli</h2>
+        <div id="test6"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 7: Conversion des unités</h2>
+        <div id="test7"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 8: Vue 3D</h2>
+        <div id="test8"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 9: Angle de gorge personnalisé</h2>
+        <div id="test9"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 10: Fermeture en rouleau</h2>
+        <div id="test10"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 11: Nombre de points exportés</h2>
+        <div id="test11"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 12: Directivité idéale</h2>
+        <div id="test12"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 13: Formes rectangulaire et inspirée Iwata</h2>
+        <div id="test13"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 14: Gorge rectangulaire et coupes</h2>
+        <div id="test14"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 15: Profils directionnels</h2>
+        <div id="test15"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 16: Flange de montage</h2>
+        <div id="test16"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 17: Épaisseur extérieure 3D</h2>
+        <div id="test17"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 18: Solide STEP (moteur CAO local)</h2>
+        <button type="button" id="run_step_test">Tester le STEP et sa réimportation</button>
+        <div id="test18">Test facultatif : charge le moteur CAO uniquement au clic.</div>
+    </div>
+
+    <div class="test-section">
+        <h2>Résumé Tests</h2>
+        <div id="summary"></div>
+    </div>
+
+    <script src="js/calculator.js"></script>
+    <script src="js/profile3d.js"></script>
+    <script src="js/directivity.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/step-export.js"></script>
+    <script>
+        const results = [];
+
+        function test(name, fn) {
+            try {
+                const result = fn();
+                results.push({ name, status: 'success', result });
+                return result;
+            } catch (error) {
+                results.push({ name, status: 'error', error: error.message });
+                throw error;
+            }
+        }
+
+        // TEST 1: Modules chargés
+        const test1 = document.getElementById('test1');
+        try {
+            test('Module HornCalculator', () => {
+                if (typeof HornCalculator !== 'function') throw new Error('HornCalculator non trouvée');
+                return 'HornCalculator chargée avec succès';
+            });
+            test1.innerHTML = '<p class="success">✅ Tous les modules sont chargés</p>';
+        } catch (error) {
+            test1.innerHTML = `<p class="error">❌ Erreur: ${error.message}</p>`;
+        }
+
+        // TEST 2: Instanciation
+        const test2 = document.getElementById('test2');
+        try {
+            const params = {
+                c: 344,
+                f_co: 50,
+                d_throat: 300,
+                T: 1,
+                F: Math.PI,
+                L_max: 4089
+            };
+            const calculator = new HornCalculator(params);
+            test2.innerHTML = '<p class="success">✅ HornCalculator instancié avec succès</p>';
+            results.push({ name: 'Instanciation', status: 'success', object: calculator });
+        } catch (error) {
+            test2.innerHTML = `<p class="error">❌ Erreur: ${error.message}</p>`;
+        }
+
+        // TEST 3: Calcul 50 Hz
+        const test3 = document.getElementById('test3');
+        try {
+            const params = {
+                c: 344,
+                f_co: 50,
+                d_throat: 300,
+                T: 1,
+                F: Math.PI,
+                L_max: 4089
+            };
+            const calculator = new HornCalculator(params);
+            const startTime = performance.now();
+            const result = calculator.calculate();
+            const endTime = performance.now();
+            
+            const html = `
+                <p class="success">✅ Calcul réussi en ${(endTime - startTime).toFixed(2)}ms</p>
+                <table>
+                    <tr><th>Paramètre</th><th>Valeur</th><th>Unité</th></tr>
+                    <tr>
+                        <td>Points calculés</td>
+                        <td>${result.data.length}</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>Surface gorge</td>
+                        <td>${calculator.metadata.S_throat.toFixed(0)}</td>
+                        <td>mm²</td>
+                    </tr>
+                    <tr>
+                        <td>Coeff. Flare (m)</td>
+                        <td>${calculator.metadata.m.toFixed(4)}</td>
+                        <td>-</td>
+                    </tr>
+                    <tr>
+                        <td>Rayon courbure</td>
+                        <td>${calculator.metadata.R.toFixed(1)}</td>
+                        <td>mm</td>
+                    </tr>
+                    <tr>
+                        <td>Profondeur max</td>
+                        <td>${calculator.metadata.maxX.toFixed(1)}</td>
+                        <td>mm</td>
+                    </tr>
+                    <tr>
+                        <td>Largeur max</td>
+                        <td>${calculator.metadata.maxY.toFixed(1)}</td>
+                        <td>mm</td>
+                    </tr>
+                    <tr>
+                        <td>Surface max</td>
+                        <td>${calculator.metadata.maxSurface.toFixed(0)}</td>
+                        <td>mm²</td>
+                    </tr>
+                </table>
+                <h3>Premiers points:</h3>
+                <table>
+                    <tr><th>z (mm)</th><th>S (mm²)</th><th>h (mm)</th><th>x (mm)</th><th>y (mm)</th></tr>
+            `;
+            
+            result.data.slice(0, 5).forEach(point => {
+                html += `<tr>
+                    <td>${point.z.toFixed(2)}</td>
+                    <td>${point.S.toFixed(0)}</td>
+                    <td>${point.h.toFixed(2)}</td>
+                    <td>${point.x.toFixed(2)}</td>
+                    <td>${point.y.toFixed(2)}</td>
+                </tr>`;
+            });
+            html += '</table>';
+            
+            test3.innerHTML = html;
+            results.push({ name: 'Calcul 50Hz', status: 'success', data: result });
+        } catch (error) {
+            test3.innerHTML = `<p class="error">❌ Erreur: ${error.message}</p>`;
+            results.push({ name: 'Calcul 50Hz', status: 'error', error: error.message });
+        }
+
+        // TEST 4: Validation contre Excel
+        const test4 = document.getElementById('test4');
+        try {
+            const params = {
+                c: 344,
+                f_co: 50,
+                d_throat: 300,
+                T: 1,
+                F: Math.PI,
+                L_max: 4089
+            };
+            const calculator = new HornCalculator(params);
+            calculator.calculate();
+            
+            // Valeurs d'Excel (fichier 200Hz example.xls)
+            const excelExpected = {
+                S_throat: 70686,
+                S_first: 70686,  // B29
+                y_first: 149.698720761317,  // F29
+                x_first: -8.22754626516758   // G29
+            };
+            
+            const jsValues = {
+                S_throat: calculator.metadata.S_throat,
+                S_first: calculator.results[0].S,
+                y_first: calculator.results[0].y,
+                x_first: calculator.results[0].x
+            };
+            
+            const tolerance = 0.01; // 1% tolérance
+            const errors = [];
+            
+            for (let key in excelExpected) {
+                const expected = excelExpected[key];
+                const actual = jsValues[key];
+                const diff = Math.abs(expected - actual);
+                const percent = (diff / Math.abs(expected)) * 100;
+                
+                if (percent > tolerance) {
+                    errors.push(`${key}: Excel=${expected}, JS=${actual.toFixed(2)}, écart=${percent.toFixed(2)}%`);
+                }
+            }
+            
+            if (errors.length === 0) {
+                test4.innerHTML = `
+                    <p class="success">✅ Validation Excel réussie!</p>
+                    <table>
+                        <tr><th>Paramètre</th><th>Excel</th><th>JavaScript</th><th>Écart %</th></tr>
+                        <tr class="result-good">
+                            <td>Surface gorge</td>
+                            <td>${excelExpected.S_throat}</td>
+                            <td>${jsValues.S_throat.toFixed(0)}</td>
+                            <td>0.00%</td>
+                        </tr>
+                        <tr class="result-good">
+                            <td>Surface point 1</td>
+                            <td>${excelExpected.S_first}</td>
+                            <td>${jsValues.S_first.toFixed(0)}</td>
+                            <td>0.00%</td>
+                        </tr>
+                        <tr class="result-good">
+                            <td>Y point 1</td>
+                            <td>${excelExpected.y_first.toFixed(2)}</td>
+                            <td>${jsValues.y_first.toFixed(2)}</td>
+                            <td>${((Math.abs(excelExpected.y_first - jsValues.y_first) / Math.abs(excelExpected.y_first)) * 100).toFixed(4)}%</td>
+                        </tr>
+                        <tr class="result-good">
+                            <td>X point 1</td>
+                            <td>${excelExpected.x_first.toFixed(2)}</td>
+                            <td>${jsValues.x_first.toFixed(2)}</td>
+                            <td>${((Math.abs(excelExpected.x_first - jsValues.x_first) / Math.abs(excelExpected.x_first)) * 100).toFixed(4)}%</td>
+                        </tr>
+                    </table>
+                    <p class="info">Les valeurs correspondent avec Excel! 🎉</p>
+                `;
+                results.push({ name: 'Validation Excel', status: 'success' });
+            } else {
+                test4.innerHTML = `<p class="error">❌ Différences détectées:</p><pre>${errors.join('\n')}</pre>`;
+                results.push({ name: 'Validation Excel', status: 'error', errors });
+            }
+        } catch (error) {
+            test4.innerHTML = `<p class="error">❌ Erreur: ${error.message}</p>`;
+            results.push({ name: 'Validation Excel', status: 'error' });
+        }
+
+        // TEST 5: Exports
+        const test5 = document.getElementById('test5');
+        try {
+            const params = {
+                c: 344,
+                f_co: 50,
+                d_throat: 300,
+                T: 1,
+                F: Math.PI,
+                L_max: 4089
+            };
+            const calculator = new HornCalculator(params);
+            calculator.calculate();
+            
+            const textExport = calculator.exportAsText();
+            const csvExport = calculator.exportAsCSV();
+            
+            test5.innerHTML = `
+                <p class="success">✅ Exports générés avec succès</p>
+                <table>
+                    <tr><th>Format</th><th>Taille</th><th>Aperçu</th></tr>
+                    <tr>
+                        <td>Texte (.txt)</td>
+                        <td>${(textExport.length / 1024).toFixed(1)} KB</td>
+                        <td><code>${textExport.split('\n')[0]}</code></td>
+                    </tr>
+                    <tr>
+                        <td>CSV (.csv)</td>
+                        <td>${(csvExport.length / 1024).toFixed(1)} KB</td>
+                        <td><code>${csvExport.split('\n')[0]}</code></td>
+                    </tr>
+                </table>
+                <p class="info">Les exports sont prêts à être téléchargés!</p>
+            `;
+            results.push({ name: 'Exports', status: 'success', textSize: textExport.length, csvSize: csvExport.length });
+        } catch (error) {
+            test5.innerHTML = `<p class="error">❌ Erreur: ${error.message}</p>`;
+            results.push({ name: 'Exports', status: 'error' });
+        }
+
+        const test6 = document.getElementById('test6');
+        try {
+            const params = {
+                c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 4089
+            };
+            const endpoints = [90, 360].map(turnAngleDegrees => {
+                const calculator = new HornCalculator({ ...params, turnAngleDegrees });
+                const result = calculator.calculate();
+                if (!result.success) throw new Error(result.message);
+                const points = result.data;
+                const last = points[points.length - 1];
+                const turn = (last.angle - points[0].angle) * 180 / Math.PI;
+                if (Math.abs(turn - turnAngleDegrees) > 1e-8) throw new Error('Angle final incorrect');
+                if (points[points.length - 2].angle >= last.angle) throw new Error('Premier passage incorrect');
+                const csvLast = calculator.exportAsCSV().trim().split('\n').pop();
+                if (!csvLast.startsWith(`${last.x.toFixed(2)},${last.y.toFixed(2)},`)) {
+                    throw new Error('Le dernier point exporté est incorrect');
+                }
+                return last;
+            });
+            if (endpoints[1].z <= params.L_max || endpoints[1].z <= endpoints[0].z) {
+                throw new Error('Le profil n’est pas prolongé au-delà de la longueur de référence');
+            }
+            const legacy = new HornCalculator(params).calculate();
+            if (!legacy.success || legacy.data.length !== 4004) throw new Error('Calcul initial modifié');
+            test6.textContent = '✅ Angles de 90° et 360°, prolongement et export vérifiés';
+            test6.className = 'success';
+            results.push({ name: 'Angle de repli', status: 'success' });
+        } catch (error) {
+            test6.textContent = `❌ Erreur: ${error.message}`;
+            test6.className = 'error';
+            results.push({ name: 'Angle de repli', status: 'error', error: error.message });
+        }
+
+        const test7 = document.getElementById('test7');
+        try {
+            const units = HornCalculator.units('in');
+            if (Math.abs(units.toMm(1) - 25.4) > 1e-10 ||
+                Math.abs(units.areaFromMm(645.16) - 1) > 1e-10) {
+                throw new Error('Conversion de longueur ou surface incorrecte');
+            }
+            const calculator = new HornCalculator({
+                c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 4089, turnAngleDegrees: 90
+            });
+            const result = calculator.calculate();
+            if (!result.success) throw new Error(result.message);
+            const csv = calculator.exportAsCSV('in').trim().split('\n');
+            const fields = csv[1].split(',').map(Number);
+            if (!csv[0].includes('x (in)') || !csv[0].includes('S (in²)') ||
+                Math.abs(fields[0] - result.data[0].x / 25.4) > 0.000001 ||
+                Math.abs(fields[3] - result.data[0].S / 645.16) > 0.000001) {
+                throw new Error('Export en pouces incorrect');
+            }
+            test7.textContent = '✅ Longueurs, surfaces et export en pouces vérifiés';
+            test7.className = 'success';
+            results.push({ name: 'Unités', status: 'success' });
+        } catch (error) {
+            test7.textContent = `❌ Erreur: ${error.message}`;
+            test7.className = 'error';
+            results.push({ name: 'Unités', status: 'error', error: error.message });
+        }
+
+        const test8 = document.getElementById('test8');
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 320;
+            canvas.height = 240;
+            const view = new HornProfile3D(canvas);
+            const points = [{ x: -2, y: 1 }, { x: 3, y: 4 }];
+            view.setProfile(points, Math.PI);
+            view.draw();
+            const initialImage = canvas.toDataURL();
+            canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+            view.draw();
+            if (canvas.toDataURL() === initialImage) throw new Error('La rotation ne modifie pas la vue');
+            view.setProfile(points, 4);
+            const squareCorner = view.vertices[48 + 6];
+            if (Math.abs(squareCorner.y - 4) > 1e-10 || Math.abs(squareCorner.z - 4) > 1e-10) {
+                throw new Error('Section carrée incorrecte');
+            }
+            view.clear();
+            if (view.faces.length !== 0) throw new Error('La vue n’a pas été effacée');
+            test8.textContent = '✅ Rotation, section carrée et réinitialisation vérifiées';
+            test8.className = 'success';
+            results.push({ name: 'Vue 3D', status: 'success' });
+        } catch (error) {
+            test8.textContent = `❌ Erreur: ${error.message}`;
+            test8.className = 'error';
+            results.push({ name: 'Vue 3D', status: 'error', error: error.message });
+        }
+
+        const test9 = document.getElementById('test9');
+        try {
+            const params = {
+                c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 4089, turnAngleDegrees: 90
+            };
+            const ends = [0, 11.77, 20].map(throatAngleDegrees => {
+                const calculator = new HornCalculator({ ...params, throatAngleDegrees });
+                const result = calculator.calculate();
+                if (!result.success) throw new Error(result.message);
+                const [first, second] = result.data;
+                const tangent = Math.atan2(second.y - first.y, second.x - first.x) * 180 / Math.PI;
+                if (Math.abs(tangent - throatAngleDegrees) > 1e-8 ||
+                    Math.abs(first.x) > 1e-10 || Math.abs(first.y - params.d_throat / 2) > 1e-10) {
+                    throw new Error(`Géométrie de gorge incorrecte à ${throatAngleDegrees}°`);
+                }
+                const epsilon = 0.001;
+                const h = z => calculator.calculateHalfLength(
+                    calculator.calculateWavefrontArea(z, result.metadata.S_throat, result.metadata.m, result.metadata.effectiveT),
+                    params.F
+                );
+                const slope = (h(epsilon) - h(-epsilon)) / (2 * epsilon);
+                if (Math.abs(slope - Math.sin(throatAngleDegrees * Math.PI / 180)) > 1e-8) {
+                    throw new Error(`Expansion incorrecte à ${throatAngleDegrees}°`);
+                }
+                if (throatAngleDegrees === 0 && result.metadata.R !== null) {
+                    throw new Error('Le front à 0° devrait être plan');
+                }
+                const text = calculator.exportAsText();
+                if (!text.includes(`Demi-angle de gorge: ${throatAngleDegrees.toFixed(2)}° (personnalisé)`) ||
+                    !text.includes(`Facteur de horn T: ${result.metadata.effectiveT}`)) {
+                    throw new Error('Paramètres incorrects dans l’export texte');
+                }
+                const csv = calculator.exportAsCSV().trim().split('\n');
+                const exportedFirst = csv[1].split(',').map(Number);
+                const exportedSecond = csv[2].split(',').map(Number);
+                const exportedAngle = Math.atan2(exportedSecond[1] - exportedFirst[1], exportedSecond[0] - exportedFirst[0]) * 180 / Math.PI;
+                if (Math.abs(exportedAngle - throatAngleDegrees) > 0.0001) {
+                    throw new Error(`Angle exporté incorrect à ${throatAngleDegrees}°`);
+                }
+                return result.data[result.data.length - 1];
+            });
+            if (ends[0].z === ends[1].z || ends[1].z === ends[2].z) {
+                throw new Error('Le profil ne change pas avec l’angle');
+            }
+            const invalid = new HornCalculator({ ...params, throatAngleDegrees: 20.01 }).calculate();
+            if (invalid.success) throw new Error('L’angle hors limites a été accepté');
+            for (const throatAngleDegrees of [11.77, 20]) {
+                const calculator = new HornCalculator({
+                    ...params, f_co: 20000, d_throat: 5, L_max: 3, throatAngleDegrees
+                });
+                const result = calculator.calculate();
+                if (!result.success) throw new Error(result.message);
+                for (const unit of ['mm', 'in']) {
+                    const csv = calculator.exportAsCSV(unit).trim().split('\n');
+                    const first = csv[1].split(',').map(Number);
+                    const second = csv[2].split(',').map(Number);
+                    const tangent = Math.atan2(second[1] - first[1], second[0] - first[0]) * 180 / Math.PI;
+                    if (Math.abs(tangent - throatAngleDegrees) > 0.001) {
+                        throw new Error(`Angle exporté imprécis en ${unit} à haute fréquence`);
+                    }
+                }
+            }
+            test9.textContent = '✅ Tangente, diamètre de gorge, expansion et export à 0°, 11,77° et 20° vérifiés';
+            test9.className = 'success';
+            results.push({ name: 'Angle de gorge', status: 'success' });
+        } catch (error) {
+            test9.textContent = `❌ Erreur: ${error.message}`;
+            test9.className = 'error';
+            results.push({ name: 'Angle de gorge', status: 'error', error: error.message });
+        }
+
+        const test10 = document.getElementById('test10');
+        try {
+            const params = {
+                c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 4089, turnAngleDegrees: 360
+            };
+            const open = new HornCalculator(params);
+            if (!open.calculate().success || open.roll !== null) throw new Error('Profil ouvert incorrect');
+            for (const throatAngleDegrees of [undefined, 0, 11.77]) {
+                const calculator = new HornCalculator({ ...params, throatAngleDegrees, closeRoll: true });
+                const result = calculator.calculate();
+                if (!result.success || !calculator.roll) throw new Error('Rouleau non trouvé à 360°');
+                const points = result.data;
+                const roll = calculator.roll.points;
+                const end = points[points.length - 1];
+                const join = roll[roll.length - 1];
+                const a = points[calculator.roll.joinIndex];
+                const b = points[calculator.roll.joinIndex + 1];
+                const unit = (p, q) => {
+                    const length = Math.hypot(q.x - p.x, q.y - p.y);
+                    return { x: (q.x - p.x) / length, y: (q.y - p.y) / length };
+                };
+                const dot = (p, q) => p.x * q.x + p.y * q.y;
+                const startTangent = dot(unit(points[points.length - 2], end), unit(end, roll[0]));
+                const joinTangent = dot(unit(roll[roll.length - 2], join), unit(a, b));
+                const distanceFromLine = Math.abs((join.x - a.x) * (b.y - a.y) - (join.y - a.y) * (b.x - a.x)) / Math.hypot(b.x - a.x, b.y - a.y);
+                if (startTangent < 0.9998 || joinTangent < 0.9998 || distanceFromLine > 1e-6 ||
+                    a.angle > end.angle - Math.PI || b.angle < end.angle - Math.PI || roll.some(point => point.y <= 0)) {
+                    throw new Error('Jonction du rouleau incorrecte');
+                }
+                const cross = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+                for (let i = 0; i < roll.length; i++) {
+                    const start = i === 0 ? end : roll[i - 1];
+                    const finish = roll[i];
+                    for (let j = 0; j < points.length - 1; j++) {
+                        if (i === roll.length - 1 && j === calculator.roll.joinIndex) continue;
+                        const p = points[j];
+                        const q = points[j + 1];
+                        if (cross(start, finish, p) * cross(start, finish, q) < 0 &&
+                            cross(p, q, start) * cross(p, q, finish) < 0) {
+                            throw new Error('Le rouleau croise le profil');
+                        }
+                    }
+                }
+                const csv = calculator.exportAsCSV('in').trim().split('\n');
+                const fields = csv[csv.length - 1].split(',');
+                if (fields.length !== 6 || fields.slice(2).some(Boolean) ||
+                    Math.abs(Number(fields[0]) - join.x / 25.4) > 1e-9 ||
+                    !calculator.exportAsText().includes('ROULEAU - COORDONNEES XY')) {
+                    throw new Error('Export du rouleau incorrect');
+                }
+            }
+            const impossible = new HornCalculator({ ...params, turnAngleDegrees: 90, closeRoll: true });
+            if (!impossible.calculate().success || impossible.roll !== null) {
+                throw new Error('Le cas sans raccord devrait conserver le profil ouvert');
+            }
+            test10.textContent = '✅ Raccord tangent, coordonnées exportées et cas sans solution vérifiés';
+            test10.className = 'success';
+            results.push({ name: 'Fermeture en rouleau', status: 'success' });
+        } catch (error) {
+            test10.textContent = `❌ Erreur: ${error.message}`;
+            test10.className = 'error';
+            results.push({ name: 'Fermeture en rouleau', status: 'error', error: error.message });
+        }
+
+        const test11 = document.getElementById('test11');
+        try {
+            for (const closeRoll of [false, true]) {
+                const calculator = new HornCalculator({
+                    c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 4089,
+                    turnAngleDegrees: 360, closeRoll
+                });
+                if (!calculator.calculate().success || (closeRoll && !calculator.roll)) {
+                    throw new Error('Profil de test indisponible');
+                }
+                const total = calculator.results.length + (calculator.roll ? calculator.roll.points.length : 0);
+                for (const count of [20, 53, total - 1, total]) {
+                    const selected = calculator.getExportPoints(count);
+                    if (selected.profile.length + selected.roll.length !== count ||
+                        selected.profile[0] !== calculator.results[0] ||
+                        selected.profile[selected.profile.length - 1] !== calculator.results[calculator.results.length - 1]) {
+                        throw new Error(`Sélection incorrecte pour ${count} points`);
+                    }
+                    if (closeRoll && (!selected.profile.includes(calculator.results[calculator.roll.joinIndex]) ||
+                        !selected.profile.includes(calculator.results[calculator.roll.joinIndex + 1]) ||
+                        selected.roll[selected.roll.length - 1] !== calculator.roll.points[calculator.roll.points.length - 1])) {
+                        throw new Error('Jonction du rouleau perdue');
+                    }
+                    const csv = calculator.exportAsCSV('in', count).trim().split('\n');
+                    const text = calculator.exportAsText('in', count);
+                    if (csv.length !== count + 1 || !text.includes(`Nombre de points exportés: ${count} / ${total}`)) {
+                        throw new Error(`Nombre incorrect dans les fichiers pour ${count} points`);
+                    }
+                }
+                const full = calculator.getExportPoints();
+                if (full.profile.length !== calculator.results.length ||
+                    full.roll.length !== (calculator.roll ? calculator.roll.points.length : 0)) {
+                    throw new Error('Export complet modifié');
+                }
+                for (const invalid of [19, total + 1, 20.5, NaN]) {
+                    let rejected = false;
+                    try { calculator.getExportPoints(invalid); } catch (error) { rejected = true; }
+                    if (!rejected) throw new Error('Nombre invalide accepté');
+                }
+            }
+            test11.textContent = '✅ Nombre exact, extrémités, jonctions et fichiers vérifiés';
+            test11.className = 'success';
+            results.push({ name: 'Points exportés', status: 'success' });
+        } catch (error) {
+            test11.textContent = `❌ Erreur: ${error.message}`;
+            test11.className = 'error';
+            results.push({ name: 'Points exportés', status: 'error', error: error.message });
+        }
+
+        const test12 = document.getElementById('test12');
+        try {
+            const referenceJ1 = x => {
+                const steps = 4000;
+                let sum = 0;
+                for (let i = 0; i <= steps; i++) {
+                    const t = Math.PI * i / steps;
+                    const weight = i === 0 || i === steps ? 1 : i % 2 ? 4 : 2;
+                    sum += weight * Math.cos(t - x * Math.sin(t));
+                }
+                return sum / (3 * steps);
+            };
+            for (const x of [0.01, 3.8317059702, 11.99, 12, 20, 100]) {
+                if (Math.abs(IdealAperture.besselJ1(x) - referenceJ1(x)) > 0.000002) {
+                    throw new Error(`Fonction de Bessel incorrecte à ${x}`);
+                }
+            }
+            for (const shape of ['round', 'square']) {
+                const onAxis = IdealAperture.levelDb(1000, 0, 400, 344, shape);
+                const positive = IdealAperture.levelDb(1000, 35, 400, 344, shape);
+                const negative = IdealAperture.levelDb(1000, -35, 400, 344, shape);
+                if (onAxis !== 0 || Math.abs(positive - negative) > 1e-10 || positive >= 0) {
+                    throw new Error(`Normalisation ou symétrie incorrecte : ${shape}`);
+                }
+                const zero = shape === 'round' ? 3.8317059702 : Math.PI;
+                const aperture = zero * 2 * 344 / Math.PI;
+                if (IdealAperture.levelDb(1000, 30, aperture, 344, shape) > -100) {
+                    throw new Error(`Premier minimum incorrect : ${shape}`);
+                }
+            }
+            const roundHorizontal = IdealAperture.levelDb(1000, 45, 400, 344, 'round', 0);
+            const roundDiagonal = IdealAperture.levelDb(1000, 45, 400, 344, 'round', 45);
+            const squareHorizontal = IdealAperture.levelDb(1000, 45, 400, 344, 'square', 0);
+            const squareVertical = IdealAperture.levelDb(1000, 45, 400, 344, 'square', 90);
+            const squareDiagonal = IdealAperture.levelDb(1000, 45, 400, 344, 'square', 45);
+            const argument = Math.PI * 1000 * 0.4 * Math.sin(Math.PI / 4) / 344 / Math.sqrt(2);
+            const expected = 40 * Math.log10(Math.abs(Math.sin(argument) / argument));
+            if (roundHorizontal !== roundDiagonal || Math.abs(squareHorizontal - squareVertical) > 1e-10 ||
+                Math.abs(squareDiagonal - expected) > 1e-10 || Math.abs(squareDiagonal - squareHorizontal) < 0.01 ||
+                IdealAperture.levelDb(1000, 0, 400, 344, 'square', 45) !== 0) {
+                throw new Error('Coupe diagonale incorrecte');
+            }
+            test12.textContent = '✅ Bessel, normalisation, symétrie, minima et plan diagonal vérifiés';
+            test12.className = 'success';
+            results.push({ name: 'Directivité idéale', status: 'success' });
+        } catch (error) {
+            test12.textContent = `❌ Erreur: ${error.message}`;
+            test12.className = 'error';
+            results.push({ name: 'Directivité idéale', status: 'error', error: error.message });
+        }
+
+        const test13 = document.getElementById('test13');
+        try {
+            const points = [{ x: 0, y: 25.3 }, { x: 100, y: 100 }, { x: 200, y: 200 }];
+            const referenceArea = Math.PI * 200 * 200;
+            for (const iwataRatio of [40, 60, 120]) {
+                const geometry = new HornGeometry(points, { mouthShape: 'iwata', d_throat: 50.8, iwataRatio });
+                const throat = geometry.section(points[0]);
+                const mouth = geometry.section(points[2]);
+                if (Math.abs(throat.horizontal - 25.4) > 1e-9 ||
+                    Math.abs(throat.vertical - 25.4) > 1e-9 ||
+                    Math.abs(mouth.vertical / mouth.horizontal - iwataRatio / 100) > 1e-10) {
+                    throw new Error('Gorge ou ratio Iwata incorrect');
+                }
+                let area = 0;
+                const sides = 4096;
+                for (let i = 0; i < sides; i++) {
+                    const a = geometry.vertex(points[2], 2 * Math.PI * i / sides);
+                    const b = geometry.vertex(points[2], 2 * Math.PI * (i + 1) / sides);
+                    area += (a.z * b.y - a.y * b.z) / 2;
+                }
+                if (Math.abs(area / referenceArea - 1) > 0.00001) {
+                    throw new Error('Surface projetée Iwata incorrecte');
+                }
+                for (const [plane, angle] of [['horizontal', 0], ['vertical', Math.PI / 2]]) {
+                    const projected = geometry.project(points[2], plane);
+                    const vertex = geometry.vertex(points[2], angle);
+                    const radial = plane === 'horizontal' ? vertex.z : vertex.y;
+                    if (Math.abs(projected.x - vertex.x) > 1e-9 || Math.abs(projected.y - radial) > 1e-9) {
+                        throw new Error('Coupe 2D et surface 3D incohérentes');
+                    }
+                }
+            }
+            const rect = new HornGeometry(points, {
+                mouthShape: 'rectangle', d_throat: 50.8, horizontalExpansion: 120, verticalExpansion: 70
+            });
+            const mouth = rect.section(points[2]);
+            if (Math.abs(mouth.horizontal - 240) > 1e-9 || Math.abs(mouth.vertical - 140) > 1e-9 ||
+                Math.abs(rect.vertex(points[2], Math.PI / 4).z - 240) > 1e-9 ||
+                Math.abs(rect.vertex(points[2], Math.PI / 4).y - 140) > 1e-9) {
+                throw new Error('Expansion rectangulaire incorrecte');
+            }
+            const square = new HornGeometry(points, { mouthShape: '4', d_throat: 50.8 });
+            if (Math.abs(square.project(points[0], 'diagonal').y - 25.4) > 1e-9 ||
+                Math.abs(square.project(points[2], 'diagonal').y - 200 * Math.SQRT2) > 1e-8) {
+                throw new Error('Transition de la gorge ronde à la bouche carrée incorrecte');
+            }
+            const iwata = new HornGeometry(points, { mouthShape: 'iwata', d_throat: 50.8, iwataRatio: 60 });
+            for (const geometry of [square, rect, iwata]) {
+                for (const degrees of [0, 25, 45, 70, 90]) {
+                    const phi = degrees * Math.PI / 180;
+                    const section = geometry.section(points[2]);
+                    const vertexAngle = Math.atan2(Math.sin(phi) / section.vertical, Math.cos(phi) / section.horizontal);
+                    const vertex = geometry.vertex(points[2], vertexAngle);
+                    const projected = geometry.project(points[2], phi);
+                    if (Math.abs(projected.x - vertex.x) > 1e-8 ||
+                        Math.abs(projected.y - Math.hypot(vertex.y, vertex.z)) > 1e-8 ||
+                        Math.abs(Math.atan2(vertex.y, vertex.z) - phi) > 1e-8) {
+                        throw new Error(`Coupe ${degrees}° incohérente avec la surface 3D`);
+                    }
+                    if ([0, 45, 90].includes(degrees)) {
+                        const plane = degrees === 0 ? 'horizontal' : degrees === 45 ? 'diagonal' : 'vertical';
+                        const preset = geometry.project(points[2], plane);
+                        if (Math.abs(projected.x - preset.x) > 1e-8 || Math.abs(projected.y - preset.y) > 1e-8) {
+                            throw new Error(`Coupe ${degrees}° différente du plan prédéfini`);
+                        }
+                    }
+                }
+            }
+            const horizontal = IdealAperture.levelDb(1000, 30, 480, 344, 'rectangle', 0, 280);
+            const vertical = IdealAperture.levelDb(1000, 30, 480, 344, 'rectangle', 90, 280);
+            const diagonal = IdealAperture.levelDb(1000, 30, 480, 344, 'rectangle', 45, 280);
+            const argument = Math.PI * 1000 * Math.sin(Math.PI / 6) / 344 / Math.sqrt(2);
+            const expected = 20 * Math.log10(Math.abs(IdealAperture.sinc(argument * 0.48) * IdealAperture.sinc(argument * 0.28)));
+            if (Math.abs(horizontal - IdealAperture.levelDb(1000, 30, 480, 344, 'square')) > 1e-9 ||
+                Math.abs(vertical - IdealAperture.levelDb(1000, 30, 280, 344, 'square')) > 1e-9 ||
+                Math.abs(diagonal - expected) > 1e-9) {
+                throw new Error('Directivité rectangulaire incorrecte');
+            }
+            let rejected = false;
+            try {
+                new HornGeometry(points, { mouthShape: 'iwata', d_throat: 50.8, iwataRatio: 0 });
+            } catch (error) {
+                rejected = error instanceof RangeError;
+            }
+            if (!rejected) throw new Error('Ratio invalide accepté');
+            test13.textContent = '✅ Gorge ronde, ratio, surface projetée, coupes, expansions et directivité vérifiés';
+            test13.className = 'success';
+            results.push({ name: 'Formes et proportions', status: 'success' });
+        } catch (error) {
+            test13.textContent = `❌ Erreur: ${error.message}`;
+            test13.className = 'error';
+            results.push({ name: 'Formes et proportions', status: 'error', error: error.message });
+        }
+
+        const test14 = document.getElementById('test14');
+        try {
+            const params = {
+                c: 344, f_co: 340, T: 1, F: Math.PI, L_max: 421, turnAngleDegrees: 90,
+                throatShape: 'rectangle', throatWidth: 50.8, throatHeight: 25.4,
+                mouthShape: 'rectangle', horizontalExpansion: 100, verticalExpansion: 100
+            };
+            const axes = HornCalculator.axisParameters(params).map(p => {
+                const calculator = new HornCalculator(p);
+                const result = calculator.calculate();
+                if (!result.success) throw new Error(result.message);
+                return calculator;
+            });
+            for (const axis of axes) {
+                if (Math.abs(axis.metadata.S_throat - params.throatWidth * params.throatHeight) > 1e-8 ||
+                    axis.results[0].x !== 0) throw new Error('Surface ou plan de gorge incorrect');
+            }
+            if (axes[0].metadata.theta_0 === axes[1].metadata.theta_0 ||
+                axes[0].metadata.maxLength === axes[1].metadata.maxLength) {
+                throw new Error('Les deux axes ne sont pas calculés indépendamment');
+            }
+            const paired = DualHornGeometry.pairAxes(axes[0].results, axes[1].results);
+            const geometry = new DualHornGeometry(paired, params);
+            const first = paired[0], last = paired[paired.length - 1];
+            const throat = geometry.section(first);
+            if (Math.abs(throat.horizontal - 25.4) > 1e-9 || Math.abs(throat.vertical - 12.7) > 1e-9 ||
+                Math.abs((last.angle - first.angle) - (last.vertical.angle - first.vertical.angle)) > 1e-8 ||
+                Math.abs(geometry.project(first, 'diagonal').y - 12.7 * Math.SQRT2) > 1e-8) {
+                throw new Error('Dimensions de gorge, angle ou diagonale incorrects');
+            }
+            const diagonal = geometry.project(geometry.mouthPoint, 'diagonal');
+            const section = geometry.section(geometry.mouthPoint);
+            const parameter = Math.atan2(1 / section.vertical, 1 / section.horizontal);
+            const vertex = geometry.vertex(geometry.mouthPoint, parameter);
+            if (Math.abs(vertex.y - vertex.z) > 1e-8 ||
+                Math.abs(diagonal.x - vertex.x) > 1e-8 ||
+                Math.abs(diagonal.y - Math.hypot(vertex.y, vertex.z)) > 1e-8) {
+                throw new Error('La coupe diagonale ne correspond pas à la surface 3D');
+            }
+            for (const degrees of [0, 30, 45, 70, 90]) {
+                const phi = degrees * Math.PI / 180;
+                const parameter = Math.atan2(Math.sin(phi) / section.vertical, Math.cos(phi) / section.horizontal);
+                const vertex = geometry.vertex(geometry.mouthPoint, parameter);
+                const projected = geometry.project(geometry.mouthPoint, phi);
+                if (Math.abs(projected.x - vertex.x) > 1e-8 ||
+                    Math.abs(projected.y - Math.hypot(vertex.y, vertex.z)) > 1e-8) {
+                    throw new Error(`Coupe à deux axes incorrecte à ${degrees}°`);
+                }
+            }
+            const iwata = new DualHornGeometry(paired, { ...params, mouthShape: 'iwata', iwataRatio: 60 });
+            const mouth = iwata.section(iwata.mouthPoint);
+            let projectedArea = 0;
+            for (let i = 0; i < 4096; i++) {
+                const a = iwata.vertex(iwata.mouthPoint, 2 * Math.PI * i / 4096);
+                const b = iwata.vertex(iwata.mouthPoint, 2 * Math.PI * (i + 1) / 4096);
+                projectedArea += (a.z * b.y - a.y * b.z) / 2;
+            }
+            const referenceArea = Math.PI * iwata.mouthPoint.y * iwata.mouthPoint.vertical.y;
+            if (Math.abs(mouth.vertical / mouth.horizontal - 0.6) > 1e-9 ||
+                Math.abs(projectedArea / referenceArea - 1) > 0.00001) {
+                throw new Error('Ratio ou surface Iwata incorrect pour une gorge rectangulaire');
+            }
+            const equalParams = { ...params, throatHeight: params.throatWidth };
+            const equalAxes = HornCalculator.axisParameters(equalParams).map(p => {
+                const calculator = new HornCalculator(p);
+                if (!calculator.calculate().success) throw new Error('Calcul symétrique impossible');
+                return calculator.results;
+            });
+            const equalPairs = DualHornGeometry.pairAxes(equalAxes[0], equalAxes[1]);
+            if (equalPairs.some(point => point.x !== point.vertical.x || point.y !== point.vertical.y)) {
+                throw new Error('La gorge carrée devrait produire des axes identiques');
+            }
+            const manualAxes = HornCalculator.axisParameters({ ...params, throatAngleDegrees: 10 }).map(p => {
+                const calculator = new HornCalculator(p);
+                if (!calculator.calculate().success) throw new Error('Calcul personnalisé impossible');
+                return calculator.results;
+            });
+            const manualPairs = DualHornGeometry.pairAxes(manualAxes[0], manualAxes[1]);
+            const firstV = manualPairs[0].vertical, nextV = manualPairs[1].vertical;
+            const tangent = Math.atan2(nextV.y - firstV.y, nextV.x - firstV.x) * 180 / Math.PI;
+            if (!Number.isFinite(tangent) || Math.abs(tangent - 10) > 0.001) {
+                throw new Error('La synchronisation doit conserver la tangente initiale verticale');
+            }
+            let rejected = false;
+            try { HornCalculator.axisParameters({ ...params, throatHeight: 0 }); } catch (error) {
+                rejected = error instanceof RangeError;
+            }
+            if (!rejected) throw new Error('Gorge invalide acceptée');
+            test14.textContent = '✅ Surface, deux axes, raccord angulaire, symétrie et coupe diagonale vérifiés';
+            test14.className = 'success';
+            results.push({ name: 'Gorge rectangulaire', status: 'success' });
+        } catch (error) {
+            test14.textContent = `❌ Erreur: ${error.message}`;
+            test14.className = 'error';
+            results.push({ name: 'Gorge rectangulaire', status: 'error', error: error.message });
+        }
+
+        const test15 = document.getElementById('test15');
+        try {
+            const params = {
+                c: 344, f_co: 800, T: 1, F: 20, L_max: 153, turnAngleDegrees: 360,
+                throatShape: 'rectangle', throatWidth: 25.4, throatHeight: 127,
+                throatAngleDegrees: 0, mouthShape: 'rectangle',
+                horizontalExpansion: 100, verticalExpansion: 100
+            };
+            const axes = HornCalculator.axisParameters(params).map(p => {
+                const calculator = new HornCalculator(p);
+                const result = calculator.calculate();
+                if (!result.success) throw new Error(result.message);
+                return calculator;
+            });
+            const points = DualHornGeometry.pairAxes(axes[0].results, axes[1].results);
+            const directional = new DirectionalHornGeometry(points, params);
+            const original = new DualHornGeometry(points, params);
+            const progress = DualHornGeometry.progressFor(points);
+            for (const degrees of [0, 45, 72.5, 90]) {
+                const angle = degrees * Math.PI / 180;
+                const radius = Math.min(
+                    Math.abs(Math.cos(angle)) < 1e-14 ? Infinity : 12.7 / Math.abs(Math.cos(angle)),
+                    Math.abs(Math.sin(angle)) < 1e-14 ? Infinity : 63.5 / Math.abs(Math.sin(angle))
+                );
+                const reference = new HornCalculator({
+                    ...params, d_throat: 2 * radius, F: 3225.8 / (radius * radius), planarThroat: true
+                });
+                if (!reference.calculate().success) throw new Error('Profil indépendant indisponible');
+                const refProgress = DualHornGeometry.progressFor(reference.results);
+                let refIndex = 0, newError = 0, oldError = 0;
+                for (let i = 0; i <= 100; i++) {
+                    const index = Math.round(i * (points.length - 1) / 100);
+                    const t = progress[index];
+                    while (refIndex < refProgress.length - 2 && refProgress[refIndex + 1] < t) refIndex++;
+                    const fraction = (t - refProgress[refIndex]) / (refProgress[refIndex + 1] - refProgress[refIndex]);
+                    const a = reference.results[refIndex], b = reference.results[refIndex + 1];
+                    const expectedX = a.x + fraction * (b.x - a.x);
+                    const expectedY = a.y + fraction * (b.y - a.y);
+                    const section = directional.section(points[index]);
+                    const parameter = Math.atan2(Math.sin(angle) / section.vertical, Math.cos(angle) / section.horizontal);
+                    const v = directional.vertex(points[index], parameter);
+                    const old = original.vertex(points[index], parameter);
+                    newError += Math.hypot(v.x - expectedX, Math.hypot(v.y, v.z) - expectedY) ** 2;
+                    oldError += Math.hypot(old.x - expectedX, Math.hypot(old.y, old.z) - expectedY) ** 2;
+                }
+                const rms = Math.sqrt(newError / 101);
+                if ((degrees !== 72.5 && rms > 1e-6) ||
+                    (degrees === 72.5 && (rms > 3 || newError >= oldError * 0.1))) {
+                    throw new Error(`Écart directionnel excessif à ${degrees}° : ${rms} mm`);
+                }
+            }
+            const expanded = new DirectionalHornGeometry(points, {
+                ...params, horizontalExpansion: 150, verticalExpansion: 75
+            });
+            const end = points[points.length - 1];
+            const section = expanded.section(end);
+            const horizontal = expanded.project(end, 'horizontal');
+            const vertical = expanded.project(end, 'vertical');
+            const diagonal = expanded.project(end, 'diagonal');
+            const parameter = Math.atan2(1 / section.vertical, 1 / section.horizontal);
+            const vertex = expanded.vertex(end, parameter);
+            if (Math.abs(horizontal.y - section.horizontal) > 1e-7 ||
+                Math.abs(vertical.y - section.vertical) > 1e-7 ||
+                Math.abs(vertex.y - vertex.z) > 1e-7 ||
+                Math.abs(diagonal.y - Math.hypot(vertex.y, vertex.z)) > 1e-7) {
+                throw new Error('Expansions ou raccord de la coupe diagonale incorrects');
+            }
+            for (const degrees of [0, 30, 45, 70, 90]) {
+                const phi = degrees * Math.PI / 180;
+                const parameter = Math.atan2(Math.sin(phi) / section.vertical, Math.cos(phi) / section.horizontal);
+                const vertex = expanded.vertex(end, parameter);
+                const projected = expanded.project(end, phi);
+                if (Math.abs(projected.x - vertex.x) > 1e-7 ||
+                    Math.abs(projected.y - Math.hypot(vertex.y, vertex.z)) > 1e-7) {
+                    throw new Error(`Coupe directionnelle incorrecte à ${degrees}°`);
+                }
+            }
+            test15.textContent = '✅ Axes, plans intermédiaires, expansions et raccord 2D/3D vérifiés';
+            test15.className = 'success';
+            results.push({ name: 'Profils directionnels', status: 'success' });
+        } catch (error) {
+            test15.textContent = `❌ Erreur: ${error.message}`;
+            test15.className = 'error';
+            results.push({ name: 'Profils directionnels', status: 'error', error: error.message });
+        }
+
+        // RÉSUMÉ
+        const test16 = document.getElementById('test16');
+        try {
+            const close = (actual, expected) => {
+                if (Math.abs(actual - expected) > 1e-8) throw new Error(`${actual} ≠ ${expected}`);
+            };
+            const points = [{ x: 0, y: 25 }, { x: 5, y: 26 }, { x: 15, y: 30 }];
+            const round = new MountingFlange('round', 100, 100, 10, points, null);
+            close(round.start[0].z, 25);
+            close(round.end[0].z, 28);
+            close(round.profileSection(points).at(-1).y, 28);
+            const horn = round.hornSection(points);
+            close(horn[0].x, 10);
+            close(horn[0].y, 28);
+            close(horn[1].x, 15);
+            const profile3d = new HornProfile3D(document.createElement('canvas'));
+            profile3d.setProfile(points, Math.PI, [], null, round);
+            const centerX = 7.5;
+            close(profile3d.vertices[0].x + centerX, 10);
+            close(profile3d.vertices[2 * 48].x + centerX, 15);
+            close(profile3d.vertices[3 * 48].x + centerX, 0);
+            close(profile3d.vertices[5 * 48].x + centerX, 10);
+            const params = { c: 344, f_co: 340, d_throat: 50.8, T: 1, F: Math.PI,
+                L_max: 421, turnAngleDegrees: 360, planarThroat: true };
+            const unshifted = new HornCalculator(params);
+            const shifted = new HornCalculator({ ...params, flangeThickness: 30 });
+            if (!unshifted.calculate().success || !shifted.calculate().success) throw new Error('Calcul du raccord impossible');
+            close(shifted.results[0].x, -30);
+            close(shifted.results[0].y, 25.4);
+            close(shifted.results[0].angle, unshifted.results[0].angle);
+            const flange = new MountingFlange('round', 100, 100, 30, shifted.results, null);
+            close(flange.hornSection(shifted.results)[0].x, 0);
+            close(shifted.metadata.maxX - shifted.metadata.minX,
+                unshifted.metadata.maxX - unshifted.metadata.minX);
+            close(shifted.metadata.maxY, unshifted.metadata.maxY);
+            if (!shifted.exportAsText().includes('Repli depuis le raccord flange-horn')) {
+                throw new Error('Référence du repli absente de l’export');
+            }
+            const after = shifted.results.findIndex(point => point.x >= 0);
+            const a = shifted.results[after - 1], b = shifted.results[after];
+            const fraction = -a.x / (b.x - a.x);
+            const junctionAngle = a.angle + fraction * (b.angle - a.angle);
+            close(shifted.results.at(-1).angle - junctionAngle, 2 * Math.PI);
+            if (shifted.results.at(-1).z <= unshifted.results.at(-1).z) {
+                throw new Error('Le horn ne poursuit pas son repli après la flange');
+            }
+            for (const index of [0, after]) {
+                close(shifted.results[index].y, unshifted.results[index].y);
+                close(shifted.results[index].angle, unshifted.results[index].angle);
+            }
+            const thinner = new HornCalculator({ ...params, flangeThickness: 10 });
+            if (!thinner.calculate().success) throw new Error('Calcul de la flange de 10 mm impossible');
+            close(thinner.results[0].x, -10);
+            close(thinner.results[0].y, 25.4);
+            close(thinner.metadata.maxY, shifted.metadata.maxY);
+            close(thinner.metadata.maxX - thinner.metadata.minX,
+                shifted.metadata.maxX - shifted.metadata.minX);
+            const geometry = { vertex: (point, angle) => {
+                const u = Math.cos(angle), v = Math.sin(angle);
+                const scale = 1 / Math.max(Math.abs(u), Math.abs(v));
+                return { x: point.x, y: point.y * 0.6 * v * scale, z: point.y * u * scale };
+            } };
+            const rect = new MountingFlange('rectangle', 100, 80, 10, points, geometry);
+            close(rect.section(0).outer, 50);
+            close(rect.start[12].y, 15);
+            close(rect.end[12].y, 16.8);
+            close(rect.section(Math.PI / 4).outer, 40 * Math.SQRT2);
+            const vertices = [], faces = [];
+            rect.appendMesh(vertices, faces, 48);
+            if (vertices.length !== 192 || faces.length !== 144) throw new Error('Maillage incomplet');
+            const custom = new MountingFlange('round', 120, 120, 10, points, null,
+                { name: 'custom', circle: 80, count: 3, diameter: 6, rotation: 30 });
+            if (custom.holes.length !== 3) throw new Error('Nombre de trous sur mesure incorrect');
+            close(custom.holes[0].y, 20);
+            close(custom.holes[0].z, 20 * Math.sqrt(3));
+            const single = new MountingFlange('round', 120, 120, 10, points, null,
+                { name: 'custom', circle: 80, count: 1, diameter: 6, rotation: 0 });
+            if (single.holes.length !== 1) throw new Error('Trou unique refusé');
+            for (const [circle, count, diameter] of [[0, 3, 6], [80, 0, 6], [80, 2.5, 6],
+                [80, 101, 6], [80, 100, 6], [50, 3, 6], [118, 3, 6]]) {
+                let rejected = false;
+                try {
+                    new MountingFlange('round', 120, 120, 10, points, null,
+                        { name: 'custom', circle, count, diameter, rotation: 0 });
+                } catch (error) {
+                    rejected = error instanceof RangeError;
+                }
+                if (!rejected) throw new Error('Perçage sur mesure invalide accepté');
+            }
+            for (const dimensions of [[50, 80, 10], [100, 80, 30]]) {
+                let rejected = false;
+                try {
+                    new MountingFlange('rectangle', dimensions[0], dimensions[1], dimensions[2],
+                        points, geometry);
+                } catch (error) {
+                    rejected = error instanceof RangeError;
+                }
+                if (!rejected) throw new Error('Dimensions invalides acceptées');
+            }
+            test16.textContent = '✅ Ouvertures, coupes, maillage et dimensions invalides vérifiés';
+            test16.className = 'success';
+            results.push({ name: 'Flange de montage', status: 'success' });
+        } catch (error) {
+            test16.textContent = `❌ Erreur: ${error.message}`;
+            test16.className = 'error';
+            results.push({ name: 'Flange de montage', status: 'error', error: error.message });
+        }
+
+        const test17 = document.getElementById('test17');
+        try {
+            const close = (actual, expected) => {
+                if (Math.abs(actual - expected) > 1e-8) throw new Error(`${actual} ≠ ${expected}`);
+            };
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 480;
+            const view = new HornProfile3D(canvas);
+            for (const points of [
+                [{ x: 0, y: 25 }, { x: 10, y: 25 }, { x: 20, y: 25 }],
+                [{ x: 0, y: 25 }, { x: 10, y: 35 }, { x: 20, y: 45 }]
+            ]) {
+                const original = JSON.stringify(points);
+                for (const flange of [null, new MountingFlange('round', 120, 120, 5, points, null)]) {
+                    view.setProfile(points, Math.PI, [], null, flange);
+                    if (view.wallSection(0).length) throw new Error('Contour de paroi présent à épaisseur nulle');
+                    const inner = view.vertices.map(vertex => ({ ...vertex, x: vertex.x + view.centerX }));
+                    const originalFaces = view.faces.length;
+                    view.setProfile(points, Math.PI, [], null, flange, 5);
+                    const outerStart = inner.length;
+                    for (let index = 0; index < inner.length; index++) {
+                        close(view.vertices[index].x + view.centerX, inner[index].x);
+                        close(view.vertices[index].y, inner[index].y);
+                        close(view.vertices[index].z, inner[index].z);
+                    }
+                    for (let index = 0; index < points.length * 48; index++) {
+                        const a = inner[index], b = view.vertices[outerStart + index];
+                        close(Math.hypot(b.x + view.centerX - a.x, b.y - a.y, b.z - a.z), 5);
+                    }
+                    if (!flange) {
+                        const outer = view.vertices[outerStart + 48];
+                        const slope = (points[2].y - points[0].y) / 20;
+                        close(outer.x + view.centerX, 10 - 5 * slope / Math.hypot(1, slope));
+                        close(outer.z, points[1].y + 5 / Math.hypot(1, slope));
+                        if (slope === 0) {
+                            for (const degrees of [0, 22.5, 90]) {
+                                const section = view.wallSection(degrees * Math.PI / 180).flat();
+                                for (const sign of [-1, 1]) {
+                                    if (!section.some(p => Math.abs(p.x - 10) < 1e-8 &&
+                                        Math.abs(p.y - sign * 30) < 1e-8)) {
+                                        throw new Error(`Coupe extérieure incorrecte à ${degrees}°`);
+                                    }
+                                    if (!section.some(p => Math.abs(p.x) < 1e-8 &&
+                                        Math.abs(p.y - sign * 25) < 1e-8)) {
+                                        throw new Error(`Bord de gorge manquant à ${degrees}°`);
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        const section = view.wallSection(0).flat();
+                        if (!section.length || (points[1].y === 25 && section.some(p => p.x < 5 - 1e-8))) {
+                            throw new Error('Coupe de paroi avec flange incorrecte');
+                        }
+                    }
+                    if (view.faces.length !== originalFaces + (points.length - 1) * 48 + 96) {
+                        throw new Error('Surface extérieure ou bords manquants');
+                    }
+                    view.draw();
+                }
+                if (JSON.stringify(points) !== original) throw new Error('Profil intérieur modifié');
+            }
+            view.setProfile([{ x: 0, y: 25 }, { x: 10, y: 25 }, { x: 20, y: 25 }],
+                4, [], null, null, 5);
+            const diagonal = view.wallSection(Math.PI / 4).flat();
+            for (const sign of [-1, 1]) {
+                if (!diagonal.some(p => Math.abs(p.x - 10) < 1e-8 &&
+                    Math.abs(p.y - sign * (25 * Math.SQRT2 + 5)) < 1e-8)) {
+                    throw new Error('Coupe diagonale de la paroi carrée incorrecte');
+                }
+            }
+            for (const thickness of [-1, NaN, Infinity]) {
+                let rejected = false;
+                try {
+                    view.setProfile([{ x: 0, y: 25 }, { x: 10, y: 25 }], Math.PI, [], null, null, thickness);
+                } catch (error) {
+                    rejected = error instanceof RangeError;
+                }
+                if (!rejected) throw new Error('Épaisseur invalide acceptée');
+            }
+            test17.textContent = '✅ Épaisseur normale de 5 mm, intérieur et flange inchangés, bords et validation vérifiés';
+            test17.className = 'success';
+            results.push({ name: 'Épaisseur extérieure 3D', status: 'success' });
+        } catch (error) {
+            test17.textContent = `❌ Erreur: ${error.message}`;
+            test17.className = 'error';
+            results.push({ name: 'Épaisseur extérieure 3D', status: 'error', error: error.message });
+        }
+
+        const summary = document.getElementById('summary');
+        const passed = results.filter(r => r.status === 'success').length;
+        const failed = results.filter(r => r.status === 'error').length;
+        
+        let summaryHTML = `
+            <h3>Résultats:</h3>
+            <table>
+                <tr><th>Test</th><th>Résultat</th></tr>
+        `;
+        
+        results.forEach(r => {
+            const icon = r.status === 'success' ? '✅' : '❌';
+            const color = r.status === 'success' ? 'green' : 'red';
+            summaryHTML += `<tr style="color: ${color}"><td>${r.name}</td><td>${icon} ${r.status.toUpperCase()}</td></tr>`;
+        });
+        
+        summaryHTML += '</table>';
+        summaryHTML += `<p><strong>Résumé: ${passed} réussi(s), ${failed} échoué(s)</strong></p>`;
+        
+        if (failed === 0) {
+            summaryHTML += '<p class="success" style="font-size: 1.2em;">🎉 TOUS LES TESTS RÉUSSIS! L\'application est prête! 🎉</p>';
+        }
+        
+        summary.innerHTML = summaryHTML;
+
+        document.getElementById('run_step_test').addEventListener('click', async event => {
+            const button = event.currentTarget;
+            const output = document.getElementById('test18');
+            button.disabled = true;
+            output.textContent = 'Chargement et test du solide STEP…';
+            try {
+                const { cad, oc } = await StepExporter.kernel();
+                const points = [{ x: 0, y: 25 }, { x: 10, y: 25 }, { x: 20, y: 25 }];
+                const original = JSON.stringify(points);
+                for (const flange of [null, new MountingFlange('round', 100, 100, 5, points, null)]) {
+                    const data = { points, params: { F: Math.PI, throatShape: 'round', mouthShape: 'pi' },
+                        calculator: { roll: null }, flange };
+                    const snapshot = StepExporter.snapshot(data, 5);
+                    const { blob, volume } = await StepExporter.build(snapshot);
+                    const expected = Math.PI * (flange ? 13500 : 5500);
+                    if (Math.abs(volume - expected) > expected * 1e-6) throw new Error('Volume de paroi ou de flange incorrect');
+                    const imported = await cad.importSTEP(blob);
+                    try {
+                        const restoredVolume = StepExporter.checkSolid(imported, oc, cad);
+                        if (Math.abs(restoredVolume - expected) > expected * 1e-6) throw new Error('Volume STEP réimporté incorrect');
+                        const bore = cad.makeCylinder(24.99, 20, [0, 0, 0], [1, 0, 0]);
+                        const intrusion = imported.intersect(bore);
+                        try {
+                            if (cad.measureVolume(intrusion) > 1e-6) throw new Error('Le STEP bouche la gorge');
+                        } finally {
+                            intrusion.delete();
+                            bore.delete();
+                        }
+                    } finally {
+                        imported.delete();
+                    }
+                    let rejected = false;
+                    try { StepExporter.snapshot(data, 0); } catch (error) { rejected = true; }
+                    if (!rejected) throw new Error('STEP sans épaisseur accepté');
+                    rejected = false;
+                    try { await StepExporter.build({ ...snapshot, crossing: true }); } catch (error) { rejected = true; }
+                    if (!rejected) throw new Error('Profil croisé accepté');
+                }
+                if (JSON.stringify(points) !== original) throw new Error('Profil intérieur modifié');
+                const drilledFlange = new MountingFlange('round', 120, 120, 5, points, null,
+                    { name: 'jbl4', diameter: 7, rotation: 30 });
+                const drilledData = { points, params: { F: Math.PI, throatShape: 'round', mouthShape: 'pi' },
+                    calculator: { roll: null }, flange: drilledFlange };
+                const drilled = await StepExporter.build(StepExporter.snapshot(drilledData, 5));
+                const expectedDrilled = Math.PI * (15 * (30 * 30 - 25 * 25) +
+                    5 * (60 * 60 - 25 * 25) - 4 * 3.5 * 3.5 * 5);
+                if (Math.abs(drilled.volume - expectedDrilled) > expectedDrilled * 1e-6) {
+                    throw new Error('Volume des trous incorrect');
+                }
+                const importedDrilled = await cad.importSTEP(drilled.blob);
+                try {
+                    StepExporter.checkSolid(importedDrilled, oc, cad);
+                    for (const hole of drilledFlange.holes) {
+                        const probe = cad.makeCylinder(hole.radius * 0.9, 5,
+                            [drilledFlange.x, hole.y, hole.z], [1, 0, 0]);
+                        const obstruction = importedDrilled.intersect(probe);
+                        try {
+                            if (cad.measureVolume(obstruction) > 1e-5) throw new Error('Trou STEP obstrué');
+                        } finally {
+                            obstruction.delete();
+                            probe.delete();
+                        }
+                    }
+                } finally {
+                    importedDrilled.delete();
+                }
+                const customFlange = new MountingFlange('round', 120, 120, 5, points, null,
+                    { name: 'custom', circle: 80, count: 5, diameter: 5.4, rotation: 20 });
+                const customStep = await StepExporter.build(StepExporter.snapshot({ ...drilledData, flange: customFlange }, 5));
+                const customExpected = Math.PI * (15 * (30 * 30 - 25 * 25) +
+                    5 * (60 * 60 - 25 * 25) - 5 * 2.7 * 2.7 * 5);
+                if (Math.abs(customStep.volume - customExpected) > customExpected * 1e-6) {
+                    throw new Error('Volume des trous sur mesure incorrect');
+                }
+                const customImported = await cad.importSTEP(customStep.blob);
+                try {
+                    StepExporter.checkSolid(customImported, oc, cad);
+                    for (const hole of customFlange.holes) {
+                        const probe = cad.makeCylinder(hole.radius * 0.9, 5,
+                            [customFlange.x, hole.y, hole.z], [1, 0, 0]);
+                        const obstruction = customImported.intersect(probe);
+                        try {
+                            if (cad.measureVolume(obstruction) > 1e-5) throw new Error('Trou sur mesure obstrué');
+                        } finally {
+                            obstruction.delete();
+                            probe.delete();
+                        }
+                    }
+                } finally {
+                    customImported.delete();
+                }
+                for (const [width, height, rotation, valid] of [[100, 75, 0, true], [100, 75, 90, false]]) {
+                    let flange;
+                    try {
+                        flange = new MountingFlange('rectangle', width, height, 5, points, null,
+                            { name: 'bc2', diameter: 6.6, rotation });
+                    } catch (error) {
+                        if (valid) throw error;
+                    }
+                    if (!!flange !== valid) throw new Error('Limites ou rotation des trous incorrectes');
+                }
+                const projected = new MountingFlange('round', 120, 120, 5, points, null,
+                    { name: 'bc2', diameter: 6.6, rotation: 0 });
+                const horizontal = projected.projectedHoles(0);
+                const vertical = projected.projectedHoles(Math.PI / 2);
+                if (Math.abs(horizontal[0][0] - 34.7) > 1e-8 ||
+                    Math.abs(horizontal[1][1] + 34.7) > 1e-8 ||
+                    vertical.some(pair => Math.abs(pair[0] + 3.3) > 1e-8 || Math.abs(pair[1] - 3.3) > 1e-8)) {
+                    throw new Error('Projection 2D des trous incorrecte');
+                }
+                let rejectedHole = false;
+                try {
+                    new MountingFlange('round', 100, 100, 5, points, null,
+                        { name: 'jbl4', diameter: 7, rotation: 0 });
+                } catch (error) { rejectedHole = true; }
+                if (!rejectedHole) throw new Error('Trous hors flange acceptés');
+                const shapedPoints = [{ x: 0, y: 25 }, { x: 10, y: 26 }, { x: 20, y: 30 }, { x: 30, y: 45 }];
+                const shapedParams = { F: Math.PI, d_throat: 50, throatShape: 'round', mouthShape: '4' };
+                const geometry = new HornGeometry(shapedPoints, shapedParams);
+                const shapedFlange = new MountingFlange('round', 100, 100, 5, shapedPoints, geometry);
+                const shaped = { points: shapedPoints, params: shapedParams, geometry,
+                    calculator: { roll: null }, flange: shapedFlange };
+                const shapedStep = await StepExporter.build(StepExporter.snapshot(shaped, 5));
+                const shapedImported = await cad.importSTEP(shapedStep.blob);
+                try {
+                    const restoredVolume = StepExporter.checkSolid(shapedImported, oc, cad);
+                    if (Math.abs(restoredVolume - shapedStep.volume) > shapedStep.volume * 1e-6) {
+                        throw new Error('Fusion facettée avec flange incorrecte');
+                    }
+                } finally {
+                    shapedImported.delete();
+                }
+                const shapedDrilled = { ...shaped, flange: new MountingFlange('round', 100, 100, 5,
+                    shapedPoints, geometry, { name: 'bc2', diameter: 6.6, rotation: 45 }) };
+                const shapedWithHoles = await StepExporter.build(StepExporter.snapshot(shapedDrilled, 5));
+                const importedShapedDrilled = await cad.importSTEP(shapedWithHoles.blob);
+                try {
+                    if (Math.abs(StepExporter.checkSolid(importedShapedDrilled, oc, cad) - shapedWithHoles.volume) >
+                        shapedWithHoles.volume * 1e-6) throw new Error('STEP facetté percé incorrect');
+                    for (const hole of shapedDrilled.flange.holes) {
+                        const probe = cad.makeCylinder(hole.radius * 0.9, 5,
+                            [shapedDrilled.flange.x, hole.y, hole.z], [1, 0, 0]);
+                        const obstruction = importedShapedDrilled.intersect(probe);
+                        try {
+                            if (cad.measureVolume(obstruction) > 1e-5) throw new Error('Trou facetté STEP obstrué');
+                        } finally {
+                            obstruction.delete();
+                            probe.delete();
+                        }
+                    }
+                } finally {
+                    importedShapedDrilled.delete();
+                }
+                for (const flangeThickness of [0, 15]) {
+                    const params = { c: 344, f_co: 1100, d_throat: 25.4, T: 1, F: Math.PI,
+                        throatShape: 'round', mouthShape: 'pi', L_max: 105, planarThroat: true,
+                        flangeThickness, turnAngleDegrees: 360, closeRoll: true };
+                    const calculator = new HornCalculator(params);
+                    if (!calculator.calculate().success || !calculator.roll) throw new Error('Rouleau de test indisponible');
+                    const flange = flangeThickness
+                        ? new MountingFlange('round', 100, 100, flangeThickness, calculator.results, null) : null;
+                    const data = { points: calculator.results, params, calculator, flange };
+                    const originalProfile = JSON.stringify(calculator.results);
+                    const rolled = await StepExporter.build(StepExporter.snapshot(data, 5));
+                    const importedRoll = await cad.importSTEP(rolled.blob);
+                    try {
+                        const volume = StepExporter.checkSolid(importedRoll, oc, cad);
+                        if (Math.abs(volume - rolled.volume) > rolled.volume * 1e-6) {
+                            throw new Error('Volume du rouleau réimporté incorrect');
+                        }
+                        const bore = cad.makeCylinder(12.69, flangeThickness || 1,
+                            [flangeThickness ? -flangeThickness : 0, 0, 0], [1, 0, 0]);
+                        const intrusion = importedRoll.intersect(bore);
+                        try {
+                            if (cad.measureVolume(intrusion) > 1e-6) throw new Error('Le rouleau bouche la gorge');
+                        } finally {
+                            intrusion.delete();
+                            bore.delete();
+                        }
+                    } finally {
+                        importedRoll.delete();
+                    }
+                    let conflict = null;
+                    try { StepExporter.circularRollSection(StepExporter.snapshot(data, 30)); }
+                    catch (error) { conflict = error; }
+                    if (!(conflict instanceof StepInteriorError) || !conflict.segments.length) {
+                        throw new Error('Empiètement intérieur non détecté');
+                    }
+                    if (JSON.stringify(calculator.results) !== originalProfile) throw new Error('Profil intérieur modifié');
+                }
+                output.textContent = '✅ STEP réimporté : un seul solide, volumes exacts, intérieur creux, flange et rejets vérifiés';
+                output.className = 'success';
+            } catch (error) {
+                output.textContent = `❌ Erreur: ${error.message || String(error)}`;
+                output.className = 'error';
+                console.error(error);
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

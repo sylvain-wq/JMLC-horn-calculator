@@ -1,0 +1,147 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function createInterface() {
+    const elements = new Map();
+    const ready = [];
+    const builds = [];
+    const revoked = [];
+    let urls = 0;
+    const element = id => {
+        if (!elements.has(id)) {
+            const listeners = new Map();
+            elements.set(id, {
+                valueAsNumber: 5, validity: { valid: true }, hidden: false,
+                classList: { contains: () => false },
+                addEventListener(type, listener) {
+                    if (!listeners.has(type)) listeners.set(type, []);
+                    listeners.get(type).push(listener);
+                },
+                dispatchEvent(event) {
+                    if (!event.target) event.target = this;
+                    for (const listener of listeners.get(event.type) || []) listener(event);
+                },
+                removeAttribute(name) { delete this[name]; },
+                setAttribute(name, value) { this[name] = value; },
+                getContext: () => ({ clearRect() {} }),
+                reset() {}
+            });
+        }
+        return elements.get(id);
+    };
+    const context = vm.createContext({
+        console, Date,
+        Event: class { constructor(type) { this.type = type; } },
+        setTimeout: () => 0, clearTimeout() {},
+        document: {
+            addEventListener: (type, listener) => ready.push(listener),
+            getElementById: element,
+            querySelectorAll: () => [],
+            querySelector: element
+        },
+        URL: {
+            createObjectURL: () => `blob:${++urls}`,
+            revokeObjectURL: url => revoked.push(url)
+        },
+        HornCalculator: { units: () => ({ toMm: value => value, fromMm: value => value }) },
+        HornProfile3D: class {
+            clear() {}
+            requestDraw() {}
+        },
+        StepInteriorError: class extends Error {
+            constructor(segments) {
+                super('La paroi empiète sur le profil intérieur : réduisez l’épaisseur ou modifiez le repli.');
+                this.segments = segments;
+            }
+        },
+        StepExporter: {
+            snapshot: (data, thickness) => ({ data, thickness }),
+            build: (mesh, progress) => new Promise((resolve, reject) => builds.push({ mesh, progress, resolve, reject }))
+        }
+    });
+    for (const file of ['i18n.js', 'ui.js', 'export.js']) {
+        vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), context);
+    }
+    vm.runInContext(`
+        currentLanguage = 'en';
+        updateReferenceLength = updateMouthShapeSettings = updateThroatWarning =
+            updateThroatAngleMode = updateShapeWarning = displayResults =
+            drawProfile = drawProfile3d = () => {};
+        calculateHorn = () => {
+            hornData = { params: { f_co: 340 } };
+            calculationPending = false;
+            updateStepExportControls();
+        };
+    `, context);
+    ready.at(-1)();
+    return { context, element, builds, revoked,
+        input: id => element(id).dispatchEvent({ type: 'input' }) };
+}
+
+test('STEP download remains available until a horn parameter changes', async () => {
+    const ui = createInterface();
+    const pending = ui.context.exportStep();
+    assert.equal(ui.element('export_step_btn').disabled, true);
+    await ui.context.exportStep();
+    assert.equal(ui.builds.length, 1);
+    ui.builds[0].resolve({ blob: {} });
+    await pending;
+    assert.equal(ui.element('download_step_link').hidden, false);
+    assert.match(ui.element('step_export_status').textContent, /STEP ready/);
+    vm.runInContext("currentLanguage = 'fr'; refreshLanguage();", ui.context);
+    assert.match(ui.element('step_export_status').textContent, /STEP pr/);
+    ui.input('config_form');
+    assert.equal(ui.element('download_step_link').hidden, true);
+    assert.deepEqual(ui.revoked, ['blob:1']);
+});
+
+test('interior conflicts are shown and cleared when parameters change', async () => {
+    const ui = createInterface();
+    const segments = [[{ x: 1, y: 2 }, { x: 2, y: 3 }]];
+    const pending = ui.context.exportStep();
+    ui.builds[0].reject(new ui.context.StepInteriorError(segments));
+    await pending;
+    assert.match(ui.element('step_export_status').textContent, /intrudes into the inner profile/);
+    assert.equal(vm.runInContext('profile3d.conflictSegments.length', ui.context), 1);
+    ui.input('wall_thickness');
+    assert.equal(vm.runInContext('profile3d.conflictSegments.length', ui.context), 0);
+});
+
+test('STEP button remains visible and requires a valid positive wall thickness', () => {
+    const ui = createInterface();
+    const button = ui.element('export_step_btn');
+    const field = ui.element('wall_thickness');
+    for (const [value, valid, disabled] of [[0, true, true], [5, true, false],
+        [-1, false, true], [NaN, true, true], [0, true, true]]) {
+        field.valueAsNumber = value;
+        field.validity.valid = valid;
+        ui.context.updateStepExportControls();
+        assert.equal(button.hidden, false);
+        assert.equal(button.disabled, disabled);
+    }
+});
+
+for (const change of ['wall_thickness', 'config_form', 'resetForm', 'clearResults']) {
+    test(`STEP generation discards the old model after ${change}`, async () => {
+        const ui = createInterface();
+        const pending = ui.context.exportStep();
+        if (change.endsWith('Form') || change === 'clearResults') ui.context[change]();
+        else ui.input(change);
+        ui.builds[0].progress('Old generation progress');
+        assert.equal(ui.element('step_export_status').hidden, true);
+        ui.builds[0].resolve({ blob: {} });
+        await pending;
+        assert.equal(ui.element('download_step_link').hidden, true);
+        assert.equal(ui.element('download_step_link').href, undefined);
+        assert.match(ui.element('step_export_status').textContent, /Parameters changed/);
+        vm.runInContext("calculateHorn();", ui.context);
+        ui.element('wall_thickness').valueAsNumber = 5;
+        const retry = ui.context.exportStep();
+        ui.builds[1].resolve({ blob: {} });
+        await retry;
+        assert.equal(ui.element('download_step_link').hidden, false);
+    });
+}

@@ -1,0 +1,11 @@
+{
+  "name": "jmlc-horn-calculator",
+  "private": true,
+  "scripts": {
+    "vendor:cad": "powershell -ExecutionPolicy Bypass -File windows\\vendor-cad.ps1"
+  },
+  "dependencies": {
+    "replicad": "1.2.1",
+    "replicad-opencascadejs": "1.2.1"
+  }
+}

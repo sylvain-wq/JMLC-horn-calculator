@@ -1,0 +1,26 @@
+Browser CAD dependencies
+
+Replicad 1.2.1
+MIT license: replicad.LICENSE.txt
+Source: https://github.com/sgenoud/replicad/tree/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c
+Package: https://registry.npmjs.org/replicad/-/replicad-1.2.1.tgz
+The UMD bundle includes its flatbush/flatqueue and opentype.js dependencies.
+Their MIT licenses are included alongside this notice.
+
+replicad-opencascadejs 1.2.1
+GNU LGPL version 2.1: opencascade.LICENSE.txt
+Source and build configuration:
+https://github.com/sgenoud/replicad/tree/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c/packages/replicad-opencascadejs
+Package: https://registry.npmjs.org/replicad-opencascadejs/-/replicad-opencascadejs-1.2.1.tgz
+Underlying OpenCascade.js source: https://github.com/TAU-CAD/opencascade.js/tree/3.1.0
+Underlying OCCT source: https://github.com/Open-Cascade-SAS/OCCT
+
+Local adaptations, reproducible with windows/vendor-cad.ps1:
+- Replace the ES-module URL/export with a classic-script wrapper.
+- Instantiate an explicitly supplied WASM buffer asynchronously.
+- Encode the unchanged WASM binary in a lazily loaded JS asset for file:// use.
+
+These libraries remain separate, replaceable assets. No geometry is sent to
+third-party services. Source, copyright and license notices must accompany
+redistributions. The CAD files and these notices are also included in the
+Windows executable resources.

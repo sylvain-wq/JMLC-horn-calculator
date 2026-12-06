@@ -1,0 +1,179 @@
+{
+  "appName": "JMLC Horn Calculator",
+  "version": "1.0.0",
+  "author": "Based on J.M. Le Cléac'h (1998)",
+  "description": "Calculatrice interactive pour design de cornes acoustiques exponentielles/hyperboliques",
+  
+  "parameters": {
+    "speed_sound": {
+      "min": 320,
+      "max": 360,
+      "default": 344,
+      "unit": "m/s",
+      "description": "Vitesse du son dans l'air",
+      "presets": {
+        "15C": 340,
+        "18C": 341,
+        "20C": 343,
+        "21C": 344,
+        "25C": 346,
+        "30C": 349
+      }
+    },
+    "freq_cutoff": {
+      "min": 20,
+      "max": 200,
+      "default": 50,
+      "unit": "Hz",
+      "description": "Fréquence de coupure acoustique"
+    },
+    "diameter_throat": {
+      "min": 50,
+      "max": 500,
+      "default": 300,
+      "unit": "mm",
+      "description": "Diamètre ou largeur de la gorge"
+    },
+    "horn_type": {
+      "default": "1.0",
+      "unit": "T factor",
+      "description": "Type de corne (facteur T)",
+      "options": {
+        "hypex": 0.707,
+        "exponential": 1.0,
+        "hyperbolical": 0.5,
+        "hybrid": 0.8
+      }
+    },
+    "mouth_shape": {
+      "default": "pi",
+      "unit": "F factor",
+      "description": "Forme de la bouche",
+      "options": {
+        "round": 3.14159265358979,
+        "square": 4
+      }
+    },
+    "max_length": {
+      "min": 100,
+      "max": 10000,
+      "default": 4089,
+      "unit": "mm",
+      "description": "Longueur maximale de la corne"
+    }
+  },
+
+  "presets": [
+    {
+      "id": "preset_50hz_deep",
+      "name": "Grave Profond 50 Hz",
+      "category": "Cinema/Professionnel",
+      "description": "Corne exponentielle optimisée pour graves profonds",
+      "parameters": {
+        "speed_sound": 344,
+        "freq_cutoff": 50,
+        "diameter_throat": 300,
+        "horn_type": 1.0,
+        "mouth_shape": "pi",
+        "max_length": 4089
+      }
+    },
+    {
+      "id": "preset_100hz_compact",
+      "name": "Corne Compacte 100 Hz",
+      "category": "Studio/Compact",
+      "description": "Hypex compacte pour fréquence médium-grave",
+      "parameters": {
+        "speed_sound": 344,
+        "freq_cutoff": 100,
+        "diameter_throat": 150,
+        "horn_type": 0.707,
+        "mouth_shape": "pi",
+        "max_length": 2000
+      }
+    },
+    {
+      "id": "preset_150hz_vehicle",
+      "name": "Grave Véhicule 150 Hz",
+      "category": "Portable/Véhicule",
+      "description": "Ultra-compacte hyperbolique",
+      "parameters": {
+        "speed_sound": 344,
+        "freq_cutoff": 150,
+        "diameter_throat": 100,
+        "horn_type": 0.5,
+        "mouth_shape": "pi",
+        "max_length": 1000
+      }
+    },
+    {
+      "id": "preset_200hz_hf",
+      "name": "Grave Aigu 200 Hz",
+      "category": "Haute Fréquence",
+      "description": "Petit format haute fréquence",
+      "parameters": {
+        "speed_sound": 344,
+        "freq_cutoff": 200,
+        "diameter_throat": 80,
+        "horn_type": 1.0,
+        "mouth_shape": 4,
+        "max_length": 800
+      }
+    }
+  ],
+
+  "calculations": {
+    "iterations": 4000,
+    "throat_area_formula": "S_throat = F × (D_throat / 2)²",
+    "flare_coefficient_formula": "m = 4π × f_co / c",
+    "wavefront_surface_formula": "S(z) = S₀ × [cosh(mz/2000) + T×sinh(mz/2000)]²",
+    "half_length_formula": "h(z) = √(4S(z)/F) / 2",
+    "cartesian_coordinates": "x(z) = Σ[Δz × cos(θ)], y(z) = Σ[Δz × sin(θ)]"
+  },
+
+  "export_formats": {
+    "txt": {
+      "enabled": true,
+      "description": "Format texte brut",
+      "extension": "txt",
+      "mime": "text/plain;charset=utf-8"
+    },
+    "csv": {
+      "enabled": true,
+      "description": "Format CSV (Excel/Calc)",
+      "extension": "csv",
+      "mime": "text/csv;charset=utf-8"
+    },
+    "dxf": {
+      "enabled": true,
+      "description": "Format CAO/CNC",
+      "extension": "dxf",
+      "mime": "application/dxf"
+    },
+    "svg": {
+      "enabled": true,
+      "description": "Format vectoriel",
+      "extension": "svg",
+      "mime": "image/svg+xml;charset=utf-8"
+    },
+    "pdf": {
+      "enabled": false,
+      "description": "Format rapport (TODO)",
+      "extension": "pdf",
+      "mime": "application/pdf"
+    }
+  },
+
+  "ui": {
+    "theme": "gradient",
+    "responsive": true,
+    "tabs": ["chart", "profile", "data"],
+    "language": "fr"
+  },
+
+  "performance": {
+    "max_points": 4000,
+    "calculation_time_ms_avg": 50,
+    "supported_browsers": ["Chrome 90+", "Firefox 88+", "Safari 14+", "Edge 90+"]
+  }
+}
