@@ -87,6 +87,7 @@ function getHornParams() {
         geometryModel: document.getElementById('geometry_model').disabled
             ? 'axis' : document.getElementById('geometry_model').value,
         sectionPlane: document.getElementById('section_plane').value,
+        sectionAngle: document.getElementById('section_angle').valueAsNumber,
         L_max: units.toMm(parseFloat(document.getElementById('max_length').value)),
         turnAngleDegrees: parseFloat(document.getElementById('turn_angle').value),
         closeRoll: document.querySelector('input[name="close_roll"]:checked').value === 'yes',
@@ -109,6 +110,12 @@ function updateMouthShapeSettings() {
     document.getElementById('geometry_model_settings').hidden = !(rectangle && rectangularThroat);
     document.getElementById('geometry_model').disabled = !(rectangle && rectangularThroat);
     document.getElementById('geometry_note').hidden = shape === 'pi' && !rectangularThroat;
+    const angleEnabled = shape !== 'pi' && !rectangularThroat;
+    document.getElementById('section_angle_settings').hidden = !angleEnabled;
+    if (!angleEnabled && document.getElementById('section_plane').value === 'custom') {
+        document.getElementById('section_plane').value = 'horizontal';
+        updateSectionAngleFromPlane();
+    }
     document.getElementById('round_throat_settings').hidden = rectangularThroat;
     document.getElementById('rect_throat_settings').hidden = !rectangularThroat;
     document.getElementById('diameter_throat').disabled = rectangularThroat;
@@ -140,7 +147,8 @@ function updateShapeWarning() {
         return;
     }
     const planes = crossings.map(plane => plane === 'horizontal' ? tr('horizontale', 'horizontal')
-        : plane === 'vertical' ? tr('verticale', 'vertical') : tr('diagonale', 'diagonal')).join(', ');
+        : plane === 'vertical' ? tr('verticale', 'vertical')
+        : plane === 'diagonal' ? tr('diagonale', 'diagonal') : `${hornData.params.sectionAngle}°`).join(', ');
     warning.textContent = tr(`⚠️ La coupe ${planes} se croise. Modifiez les paramètres ; ne fabriquez pas cette géométrie.`,
         `⚠️ The ${planes} section crosses itself. Change the parameters; do not manufacture this geometry.`);
 }
@@ -250,6 +258,12 @@ function calculateHorn() {
             showStatus('⚠️ L’angle de repli doit être entre 90 et 360°', 'error');
             return;
         }
+        if (params.sectionPlane === 'custom' &&
+            (!Number.isFinite(params.sectionAngle) || params.sectionAngle < 0 || params.sectionAngle > 90)) {
+            showStatus(tr('⚠️ L’angle de coupe doit être entre 0 et 90°.',
+                '⚠️ The section angle must be between 0 and 90°.'), 'error');
+            return;
+        }
         if (document.getElementById('throat_angle_mode').value === 'manual' &&
             (!Number.isFinite(throatAngleDegrees) || throatAngleDegrees < 0 || throatAngleDegrees > 20)) {
             showStatus('⚠️ Le demi-angle de gorge doit être entre 0 et 20°', 'error');
@@ -334,7 +348,9 @@ function calculateHorn() {
                 if (exportHasCrossings(vertical)) hornData.crossingPlanes.push('vertical');
                 if (exportHasCrossings(diagonal)) hornData.crossingPlanes.push('diagonal');
                 const selected = params.sectionPlane === 'horizontal' ? horizontal
-                    : params.sectionPlane === 'vertical' ? vertical : diagonal;
+                    : params.sectionPlane === 'vertical' ? vertical
+                        : params.sectionPlane === 'custom' ? project(params.sectionAngle * Math.PI / 180) : diagonal;
+                if (params.sectionPlane === 'custom' && exportHasCrossings(selected)) hornData.crossingPlanes.push('custom');
                 calculator.results = selected.profile;
                 if (hornData.referenceRoll) {
                     calculator.roll = {
@@ -730,7 +746,9 @@ function drawProfile() {
 
     const widthLabel = hornData.geometry
         ? (hornData.params.sectionPlane === 'horizontal' ? tr('Largeur', 'Width')
-            : hornData.params.sectionPlane === 'vertical' ? tr('Hauteur', 'Height') : tr('Diagonale', 'Diagonal'))
+            : hornData.params.sectionPlane === 'vertical' ? tr('Hauteur', 'Height')
+                : hornData.params.sectionPlane === 'custom' ? tr(`Coupe ${hornData.params.sectionAngle}°`, `${hornData.params.sectionAngle}° section`)
+                    : tr('Diagonale', 'Diagonal'))
         : hornData.params.F === Math.PI ? tr('Diamètre', 'Diameter') : tr('Largeur', 'Width');
     const units = HornCalculator.units(currentUnit);
     const lengthText = `${tr('Longueur X', 'Length X')} : ${units.fromMm(overallLength).toFixed(currentUnit === 'in' ? 4 : 2)} ${units.label}`;
@@ -786,6 +804,7 @@ function resetForm() {
     savedRollChoice = null;
     exportFollowMaximum = true;
     document.getElementById('config_form').reset();
+    updateSectionAngleFromPlane();
     document.querySelector(`input[name="length_unit"][value="${currentUnit}"]`).checked = true;
     const units = HornCalculator.units(currentUnit);
     
@@ -817,6 +836,16 @@ function updateThroatAngleMode() {
     document.getElementById('throat_angle').disabled = !manual;
     document.getElementById('horn_type').disabled = manual;
     document.getElementById('horn_type_custom_note').hidden = !manual;
+}
+
+function updateSectionAngleFromPlane() {
+    const plane = document.getElementById('section_plane').value;
+    document.querySelector('#section_plane option[value="custom"]').hidden = plane !== 'custom';
+    const angle = { horizontal: 0, diagonal: 45, vertical: 90 }[plane];
+    if (angle !== undefined) {
+        document.getElementById('section_angle').value = angle;
+        document.getElementById('section_angle_val').textContent = angle;
+    }
 }
 
 function refreshLanguage() {
@@ -861,6 +890,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('reset_3d').addEventListener('click', () => profile3d.resetView());
     document.getElementById('throat_angle_mode').addEventListener('input', updateThroatAngleMode);
+    document.getElementById('section_plane').addEventListener('input', updateSectionAngleFromPlane);
+    document.getElementById('section_angle').addEventListener('input', event => {
+        const angle = event.target.valueAsNumber;
+        document.getElementById('section_angle_val').textContent = angle;
+        document.getElementById('section_plane').value =
+            angle === 0 ? 'horizontal' : angle === 45 ? 'diagonal' : angle === 90 ? 'vertical' : 'custom';
+        updateSectionAngleFromPlane();
+    });
     document.querySelectorAll('input[name="mouth_shape"], input[name="throat_shape"]').forEach(input => {
         input.addEventListener('input', updateMouthShapeSettings);
     });

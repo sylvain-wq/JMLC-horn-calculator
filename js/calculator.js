@@ -4,6 +4,10 @@
  */
 
 class HornCalculator {
+    static sectionIdentifier(params) {
+        return params.sectionPlane === 'custom' ? `angle_${params.sectionAngle}` : params.sectionPlane;
+    }
+
     static axisParameters(params) {
         if (params.throatShape !== 'rectangle') return [params];
         const { throatWidth, throatHeight } = params;
@@ -413,13 +417,14 @@ class HornCalculator {
                     ? label('profils directionnels expérimentaux', 'experimental directional profiles')
                     : label('interpolation des deux axes', 'two-axis interpolation')}\n`;
             }
-            content += `${label('Coupe XY', 'XY section')}: ${this.metadata.sectionPlane}\n`;
+            content += `${label('Coupe XY', 'XY section')}: ${this.metadata.sectionPlane === 'custom'
+                ? `${this.metadata.sectionAngle}°` : this.metadata.sectionPlane}\n`;
             content += this.metadata.mouthShape === 'iwata'
                 ? `${label('Ratio hauteur / largeur', 'Height / width ratio')}: ${this.metadata.iwataRatio}%\n`
                 : this.metadata.mouthShape === 'rectangle'
                     ? `${label('Expansion horizontale / verticale', 'Horizontal / vertical expansion')}: ${this.metadata.horizontalExpansion}% / ${this.metadata.verticalExpansion}%\n` : '';
-            content += label('Z, S, h et angle proviennent des calculs de référence ; en diagonale ils sont interpolés. La surface 3D est approximative. Ne pas utiliser sans validation pour fabrication.\n',
-                'Z, S, h and angle come from the reference calculations; diagonal values are interpolated. The 3D surface is approximate. Do not manufacture without validation.\n');
+            content += label('Z, S, h et angle proviennent des calculs de référence ; pour les coupes intermédiaires ils peuvent être interpolés. La surface 3D est approximative. Ne pas utiliser sans validation pour fabrication.\n',
+                'Z, S, h and angle come from the reference calculations; intermediate section values may be interpolated. The 3D surface is approximate. Do not manufacture without validation.\n');
         }
         content += `${label('Demi-angle de gorge', 'Throat half-angle')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${(this.metadata.theta_0 * 180 / Math.PI).toFixed(2)}°${this.metadata.verticalAxis ? ` / ${(this.metadata.verticalAxis.theta_0 * 180 / Math.PI).toFixed(2)}°` : ''}`;
         content += this.metadata.throatAngleDegrees === undefined ? label(' (automatique)\n', ' (automatic)\n') : label(' (personnalisé)\n', ' (custom)\n');
@@ -470,7 +475,7 @@ class HornCalculator {
         const length = value => units.fromMm(value).toFixed(digits);
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);
         let content = shaped
-            ? `x_${this.metadata.sectionPlane} (${units.label}),y_${this.metadata.sectionPlane} (${units.label}),z_reference (${units.label}),S_reference (${units.areaLabel}),h_reference (${units.label}),angle_reference (rad)\n`
+            ? `x_${HornCalculator.sectionIdentifier(this.metadata)} (${units.label}),y_${HornCalculator.sectionIdentifier(this.metadata)} (${units.label}),z_reference (${units.label}),S_reference (${units.areaLabel}),h_reference (${units.label}),angle_reference (rad)\n`
             : `x (${units.label}),y (${units.label}),z (${units.label}),S (${units.areaLabel}),h (${units.label}),angle (rad)\n`;
 
         selected.profile.forEach(point => {

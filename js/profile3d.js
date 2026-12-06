@@ -77,7 +77,11 @@ class HornGeometry {
 
     project(point, plane) {
         const section = this.section(point);
-        const planeAngle = plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        const planeAngle = typeof plane === 'number' ? plane
+            : plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        if (!Number.isFinite(planeAngle) || planeAngle < 0 || planeAngle > Math.PI / 2) {
+            throw new RangeError('Angle de coupe invalide.');
+        }
         const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
         const vertex = this.vertex(point, angle);
         return {
