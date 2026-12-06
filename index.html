@@ -94,7 +94,7 @@
                                 <label for="flange_thickness">Épaisseur de la flange (<span class="length-unit">mm</span>)</label>
                                 <input type="number" id="flange_thickness" min="0.01" max="20000" value="10" step="any" disabled>
                             </div>
-                            <small>La gorge commence côté transducteur ; le profil interne traverse la flange. Les exports contiennent le profil interne sans le contour extérieur de la flange.</small>
+                            <small>La gorge commence côté transducteur ; le profil interne traverse la flange. Le raccord avec le horn est à X = 0. La flange occupe le début du profil calculé : la longueur totale n'augmente pas nécessairement de son épaisseur. Les exports conservent le profil intérieur complet sans le contour extérieur de la flange.</small>
                         </div>
                     </div>
 
@@ -294,11 +294,11 @@
         </div>
     </div>
     
-    <script src="js/calculator.js?v=flange1"></script>
+    <script src="js/calculator.js?v=flange4"></script>
     <script src="js/profile3d.js?v=flange3"></script>
     <script src="js/directivity.js?v=bands4"></script>
-    <script src="js/i18n.js?v=flange2"></script>
-    <script src="js/ui.js?v=flange3"></script>
+    <script src="js/i18n.js?v=flange4"></script>
+    <script src="js/ui.js?v=flange4"></script>
     <script src="js/export.js?v=sectionangle2"></script>
 </body>
 </html>

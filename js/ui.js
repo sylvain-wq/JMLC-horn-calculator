@@ -92,6 +92,8 @@ function getHornParams() {
         sectionAngle: document.getElementById('section_angle').valueAsNumber,
         L_max: units.toMm(parseFloat(document.getElementById('max_length').value)),
         planarThroat: document.getElementById('flange_enabled').checked,
+        flangeThickness: document.getElementById('flange_enabled').checked
+            ? units.toMm(document.getElementById('flange_thickness').valueAsNumber) : 0,
         turnAngleDegrees: parseFloat(document.getElementById('turn_angle').value),
         closeRoll: document.querySelector('input[name="close_roll"]:checked').value === 'yes',
         throatAngleDegrees: document.getElementById('throat_angle_mode').value === 'manual'

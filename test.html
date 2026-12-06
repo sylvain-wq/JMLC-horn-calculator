@@ -1020,6 +1020,17 @@
             close(profile3d.vertices[2 * 48].x + centerX, 15);
             close(profile3d.vertices[3 * 48].x + centerX, 0);
             close(profile3d.vertices[5 * 48].x + centerX, 10);
+            const params = { c: 344, f_co: 340, d_throat: 50.8, T: 1, F: Math.PI,
+                L_max: 421, turnAngleDegrees: 360, planarThroat: true };
+            const unshifted = new HornCalculator(params);
+            const shifted = new HornCalculator({ ...params, flangeThickness: 30 });
+            if (!unshifted.calculate().success || !shifted.calculate().success) throw new Error('Calcul du raccord impossible');
+            close(shifted.results[0].x, -30);
+            close(shifted.results[0].y, 25.4);
+            close(shifted.results[0].angle, unshifted.results[0].angle);
+            const flange = new MountingFlange('round', 100, 100, 30, shifted.results, null);
+            close(flange.hornSection(shifted.results)[0].x, 0);
+            close(shifted.results.at(-1).x, unshifted.results.at(-1).x - 30);
             const geometry = { vertex: (point, angle) => {
                 const u = Math.cos(angle), v = Math.sin(angle);
                 const scale = 1 / Math.max(Math.abs(u), Math.abs(v));
