@@ -84,6 +84,8 @@ function getHornParams() {
         horizontalExpansion: Number(document.getElementById('horizontal_expansion').value),
         verticalExpansion: Number(document.getElementById('vertical_expansion').value),
         iwataRatio: Number(document.getElementById('iwata_ratio').value),
+        geometryModel: document.getElementById('geometry_model').disabled
+            ? 'axis' : document.getElementById('geometry_model').value,
         sectionPlane: document.getElementById('section_plane').value,
         L_max: units.toMm(parseFloat(document.getElementById('max_length').value)),
         turnAngleDegrees: parseFloat(document.getElementById('turn_angle').value),
@@ -104,6 +106,8 @@ function updateMouthShapeSettings() {
     });
     document.getElementById('rectangle_settings').hidden = !rectangle;
     document.getElementById('iwata_settings').hidden = !iwata;
+    document.getElementById('geometry_model_settings').hidden = !(rectangle && rectangularThroat);
+    document.getElementById('geometry_model').disabled = !(rectangle && rectangularThroat);
     document.getElementById('geometry_note').hidden = shape === 'pi' && !rectangularThroat;
     document.getElementById('round_throat_settings').hidden = rectangularThroat;
     document.getElementById('rect_throat_settings').hidden = !rectangularThroat;
@@ -291,7 +295,10 @@ function calculateHorn() {
                     ? DualHornGeometry.pairAxes(calculator.results, axes[1].results) : calculator.results;
                 hornData.referenceRoll = calculator.roll;
                 hornData.geometry = axes.length === 2
-                    ? new DualHornGeometry(hornData.referencePoints, params) : new HornGeometry(hornData.referencePoints, params);
+                    ? params.geometryModel === 'directional'
+                        ? new DirectionalHornGeometry(hornData.referencePoints, params)
+                        : new DualHornGeometry(hornData.referencePoints, params)
+                    : new HornGeometry(hornData.referencePoints, params);
                 if (params.mouthShape === 'rectangle') {
                     let mouth = hornData.geometry.section(hornData.geometry.mouthPoint);
                     if (rectangleRatioEdited) {

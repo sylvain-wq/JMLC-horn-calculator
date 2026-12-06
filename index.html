@@ -113,6 +113,14 @@
                         <input type="number" id="iwata_ratio" min="20" max="200" step="any" value="60">
                         <small>La surface projetée est conservée lorsque le ratio change.</small>
                     </div>
+                    <div class="form-group" id="geometry_model_settings" hidden>
+                        <label for="geometry_model">Modèle de raccordement</label>
+                        <select id="geometry_model" disabled>
+                            <option value="axis">Interpolation des deux axes</option>
+                            <option value="directional" selected>Profils directionnels (expérimental)</option>
+                        </select>
+                        <small>Le mode expérimental calcule plusieurs plans à partir de la loi de référence. Aucun des deux modèles n'est validé acoustiquement.</small>
+                    </div>
                     <div class="form-group" id="section_settings">
                         <label for="section_plane">Coupe 2D et export XY</label>
                         <select id="section_plane">
@@ -251,11 +259,11 @@
         </div>
     </div>
     
-    <script src="js/calculator.js?v=throat2"></script>
-    <script src="js/profile3d.js?v=throat2"></script>
-    <script src="js/directivity.js?v=throat2"></script>
-    <script src="js/i18n.js?v=throat2"></script>
-    <script src="js/ui.js?v=throat2"></script>
-    <script src="js/export.js?v=throat2"></script>
+    <script src="js/calculator.js?v=directional1"></script>
+    <script src="js/profile3d.js?v=directional1"></script>
+    <script src="js/directivity.js?v=directional1"></script>
+    <script src="js/i18n.js?v=directional1"></script>
+    <script src="js/ui.js?v=directional1"></script>
+    <script src="js/export.js?v=directional1"></script>
 </body>
 </html>

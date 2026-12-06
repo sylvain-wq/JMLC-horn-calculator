@@ -408,6 +408,11 @@ class HornCalculator {
         content += `${label('Facteur de horn T', 'Horn factor T')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${this.metadata.effectiveT}${this.metadata.verticalAxis ? ` / ${this.metadata.verticalAxis.effectiveT}` : ''}\n`;
         if (shaped) {
             content += `${label('Forme approximative', 'Approximate shape')}: ${this.metadata.mouthShape}\n`;
+            if (this.metadata.throatShape === 'rectangle' && this.metadata.mouthShape === 'rectangle') {
+                content += `${label('Modèle de raccordement', 'Joining model')}: ${this.metadata.geometryModel === 'directional'
+                    ? label('profils directionnels expérimentaux', 'experimental directional profiles')
+                    : label('interpolation des deux axes', 'two-axis interpolation')}\n`;
+            }
             content += `${label('Coupe XY', 'XY section')}: ${this.metadata.sectionPlane}\n`;
             content += this.metadata.mouthShape === 'iwata'
                 ? `${label('Ratio hauteur / largeur', 'Height / width ratio')}: ${this.metadata.iwataRatio}%\n`
