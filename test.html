@@ -1030,6 +1030,12 @@
             close(shifted.results[0].angle, unshifted.results[0].angle);
             const flange = new MountingFlange('round', 100, 100, 30, shifted.results, null);
             close(flange.hornSection(shifted.results)[0].x, 0);
+            close(shifted.metadata.maxX - shifted.metadata.minX,
+                unshifted.metadata.maxX - unshifted.metadata.minX);
+            close(shifted.metadata.maxY, unshifted.metadata.maxY);
+            if (!shifted.exportAsText().includes('Repli depuis le raccord flange-horn')) {
+                throw new Error('Référence du repli absente de l’export');
+            }
             const after = shifted.results.findIndex(point => point.x >= 0);
             const a = shifted.results[after - 1], b = shifted.results[after];
             const fraction = -a.x / (b.x - a.x);
@@ -1042,6 +1048,13 @@
                 close(shifted.results[index].y, unshifted.results[index].y);
                 close(shifted.results[index].angle, unshifted.results[index].angle);
             }
+            const thinner = new HornCalculator({ ...params, flangeThickness: 10 });
+            if (!thinner.calculate().success) throw new Error('Calcul de la flange de 10 mm impossible');
+            close(thinner.results[0].x, -10);
+            close(thinner.results[0].y, 25.4);
+            close(thinner.metadata.maxY, shifted.metadata.maxY);
+            close(thinner.metadata.maxX - thinner.metadata.minX,
+                shifted.metadata.maxX - shifted.metadata.minX);
             const geometry = { vertex: (point, angle) => {
                 const u = Math.cos(angle), v = Math.sin(angle);
                 const scale = 1 / Math.max(Math.abs(u), Math.abs(v));
