@@ -103,6 +103,59 @@ body {
     margin-bottom: 20px;
 }
 
+.shape-picker {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    border: 0;
+    margin-bottom: 20px;
+}
+
+.shape-picker legend {
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.shape-picker label {
+    position: relative;
+    text-align: center;
+    padding: 8px 4px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.7rem;
+    overflow-wrap: anywhere;
+}
+
+.shape-picker label.selected {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--surface-raised);
+}
+
+.shape-picker input {
+    position: absolute;
+    opacity: 0;
+}
+
+.shape-picker input:focus-visible + svg {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.shape-picker svg {
+    display: block;
+    width: 100%;
+    height: 45px;
+    fill: rgba(165, 207, 45, 0.08);
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    margin-bottom: 5px;
+}
+
 .unit-toggle {
     display: flex;
     flex-wrap: wrap;
