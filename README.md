@@ -15,7 +15,7 @@ Application web interactive pour concevoir et visualiser des profils de horns ac
   - Gorge ronde : diamètre ; gorge rectangulaire : largeur et hauteur (0,01-500 mm)
   - Type de horn : Hypex | Exponentielle | Hyperbolique
   - Demi-angle de gorge : automatique ou personnalisé de 0° à 20°
-  - Forme de la bouche : ronde, carrée, rectangulaire ou inspirée Iwata, sélectionnée par icônes
+  - Forme de la sortie : ronde, carrée, rectangulaire ou inspirée Iwata, sélectionnée par icônes
   - Rectangle : expansions horizontale et verticale indépendantes (25 à 300 %)
   - Iwata : ratio hauteur/largeur (20 à 200 %, 60 % par défaut)
   - Coupe 2D et export XY : horizontal, vertical ou diagonal à 45°
