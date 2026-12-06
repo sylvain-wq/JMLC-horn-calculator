@@ -43,12 +43,17 @@ function exportShapeSuffix() {
 function exportShapeDescription() {
     if (!hornData.geometry) return '';
     const params = hornData.params;
-    const plane = params.sectionPlane === 'horizontal' ? tr('horizontale', 'horizontal') : tr('verticale', 'vertical');
+    const plane = params.sectionPlane === 'horizontal' ? tr('horizontale', 'horizontal')
+        : params.sectionPlane === 'vertical' ? tr('verticale', 'vertical') : tr('diagonale à 45°', 'diagonal at 45°');
     const details = params.mouthShape === 'iwata'
         ? `${tr('ratio hauteur/largeur', 'height/width ratio')} ${params.iwataRatio}%`
-        : `${tr('expansions horizontale/verticale', 'horizontal/vertical expansion')} ${params.horizontalExpansion}% / ${params.verticalExpansion}%`;
-    return tr(`Forme ${params.mouthShape} approximative, coupe ${plane}, ${details}. S et h : modèle rond de référence. Non validé pour fabrication.`,
-        `Approximate ${params.mouthShape} shape, ${plane} section, ${details}. S and h: round reference model. Not validated for manufacturing.`);
+        : params.mouthShape === 'rectangle'
+            ? `${tr('expansions horizontale/verticale', 'horizontal/vertical expansion')} ${params.horizontalExpansion}% / ${params.verticalExpansion}%`
+            : tr('bouche symétrique', 'symmetric mouth');
+    const throat = params.throatShape === 'rectangle'
+        ? tr('gorge rectangulaire', 'rectangular throat') : tr('gorge ronde', 'round throat');
+    return tr(`Forme ${params.mouthShape} approximative, ${throat}, coupe ${plane}, ${details}. S et h : calculs de référence, interpolés en diagonale. Non validé pour fabrication.`,
+        `Approximate ${params.mouthShape} shape, ${throat}, ${plane} section, ${details}. S and h: reference calculations, interpolated diagonally. Not validated for manufacturing.`);
 }
 
 /**
@@ -338,10 +343,10 @@ function printReport() {
                 <tr><th>${tr('Paramètre', 'Parameter')}</th><th>${tr('Valeur', 'Value')}</th></tr>
                 <tr><td>${tr('Vitesse du son', 'Speed of sound')}</td><td>${params.c} m/s</td></tr>
                 <tr><td>${tr('Fréquence de coupure', 'Cutoff frequency')}</td><td>${params.f_co} Hz</td></tr>
-                <tr><td>${tr('Diamètre gorge', 'Throat diameter')}</td><td>${length(params.d_throat)} ${units.label}</td></tr>
-                <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}</td><td>${metadata.effectiveT.toFixed(6)}${params.throatAngleDegrees === undefined ? '' : tr(' (ajusté)', ' (adjusted)')}</td></tr>
-                <tr><td>${tr('Demi-angle de gorge', 'Throat half-angle')}</td><td>${(metadata.theta_0 * 180 / Math.PI).toFixed(2)}°</td></tr>
-                <tr><td>${tr('Forme bouche (F)', 'Mouth shape (F)')}</td><td>${hornData.geometry ? `${params.mouthShape} (${tr('référence ronde', 'round reference')} F=${params.F.toFixed(4)})` : params.F.toFixed(4)}</td></tr>
+                <tr><td>${params.throatShape === 'rectangle' ? tr('Gorge largeur / hauteur', 'Throat width / height') : tr('Diamètre gorge', 'Throat diameter')}</td><td>${params.throatShape === 'rectangle' ? `${length(params.throatWidth)} / ${length(params.throatHeight)}` : length(params.d_throat)} ${units.label}</td></tr>
+                <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${metadata.effectiveT.toFixed(6)}${metadata.verticalAxis ? ` / ${metadata.verticalAxis.effectiveT.toFixed(6)}` : ''}${params.throatAngleDegrees === undefined ? '' : tr(' (ajusté)', ' (adjusted)')}</td></tr>
+                <tr><td>${tr('Demi-angle de gorge', 'Throat half-angle')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${(metadata.theta_0 * 180 / Math.PI).toFixed(2)}°${metadata.verticalAxis ? ` / ${(metadata.verticalAxis.theta_0 * 180 / Math.PI).toFixed(2)}°` : ''}</td></tr>
+                <tr><td>${tr('Forme bouche (F)', 'Mouth shape (F)')}</td><td>${hornData.geometry ? `${params.mouthShape} (${tr('facteur de référence H', 'horizontal reference factor')} F=${params.F.toFixed(4)})` : params.F.toFixed(4)}</td></tr>
                 <tr><td>${tr('Longueur de référence', 'Reference length')}</td><td>${length(params.L_max)} ${units.label}</td></tr>
             </table>
             
@@ -350,11 +355,11 @@ function printReport() {
                 <tr><th>${tr('Paramètre', 'Parameter')}</th><th>${tr('Valeur', 'Value')}</th></tr>
                 <tr><td>${tr('Surface de gorge', 'Throat area')}</td><td>${area(metadata.S_throat)} ${units.areaLabel}</td></tr>
                 <tr><td>${tr('Coeff. Flare', 'Flare coefficient')}</td><td>${metadata.m.toFixed(4)}</td></tr>
-                <tr><td>${tr('Rayon de courbure', 'Curvature radius')}</td><td>${metadata.R === null ? tr('∞ (front plan)', '∞ (flat wavefront)') : `${length(metadata.R)} ${units.label}`}</td></tr>
+                <tr><td>${tr('Rayon de courbure', 'Curvature radius')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${metadata.R === null ? tr('∞ (front plan)', '∞ (flat wavefront)') : `${length(metadata.R)} ${units.label}`}${metadata.verticalAxis ? ` / ${metadata.verticalAxis.R === null ? '∞' : `${length(metadata.verticalAxis.R)} ${units.label}`}` : ''}</td></tr>
                 <tr><td>${tr('Rouleau', 'Roll')}</td><td>${hornData.calculator.roll ? tr('Fermé par un raccord arrondi', 'Closed with a rounded connection') : params.closeRoll ? tr('Raccord indisponible : profil ouvert', 'Connection unavailable: profile open') : tr('Non', 'No')}</td></tr>
                 <tr><td>${tr('Dimension hors tout (Y)', 'Overall size (Y)')}</td><td>${length(2 * Math.max(Math.abs(metadata.minY), Math.abs(metadata.maxY)))} ${units.label}</td></tr>
                 <tr><td>${tr('Longueur hors tout (X)', 'Overall length (X)')}</td><td>${length(metadata.maxX - metadata.minX)} ${units.label}</td></tr>
-                <tr><td>${tr('Surface max', 'Maximum area')}</td><td>${area(metadata.maxSurface)} ${units.areaLabel}</td></tr>
+                <tr><td>${tr('Surface max', 'Maximum area')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${area(metadata.maxSurface)}${metadata.verticalAxis ? ` / ${area(metadata.verticalAxis.maxSurface)}` : ''} ${units.areaLabel}</td></tr>
                 <tr><td>${tr('Points exportés', 'Exported points')}</td><td>${selected.profile.length + selected.roll.length}</td></tr>
                 <tr><td>${tr('Points de profil calculés', 'Calculated profile points')}</td><td>${metadata.pointCount}</td></tr>
             </table>

@@ -1,14 +1,19 @@
 class HornGeometry {
     constructor(points, params) {
+        if (points.length < 2 || points.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.y) || point.y <= 0) ||
+            !Number.isFinite(params.d_throat) || params.d_throat <= 0) {
+            throw new RangeError('Profil de référence invalide ou traversant l’axe.');
+        }
         this.params = params;
         this.startRadius = Math.abs(points[0].y);
         this.maxRadius = points.reduce((max, point) => Math.max(max, Math.abs(point.y)), 0);
-        if (!['iwata', 'rectangle'].includes(params.mouthShape) ||
+        this.mouthPoint = points.reduce((max, point) => Math.abs(point.y) > Math.abs(max.y) ? point : max);
+        if (!['iwata', 'rectangle', '4'].includes(params.mouthShape) ||
             !Number.isFinite(this.maxRadius) || this.maxRadius <= this.startRadius) {
             throw new RangeError('Géométrie de référence invalide');
         }
-        const values = params.mouthShape === 'iwata'
-            ? [params.iwataRatio] : [params.horizontalExpansion, params.verticalExpansion];
+        const values = params.mouthShape === 'iwata' ? [params.iwataRatio]
+            : params.mouthShape === 'rectangle' ? [params.horizontalExpansion, params.verticalExpansion] : [];
         if (values.some(value => !Number.isFinite(value) || value <= 0)) {
             throw new RangeError('Proportions de bouche invalides');
         }
@@ -45,9 +50,12 @@ class HornGeometry {
             const coefficient = Math.PI + linear * transition + quadratic * transition * transition;
             horizontal = radius * Math.sqrt(Math.PI / (coefficient * ratio));
             vertical = horizontal * ratio;
-        } else {
+        } else if (this.params.mouthShape === 'rectangle') {
             horizontal = radius * (1 + (this.params.horizontalExpansion / 100 - 1) * transition);
             vertical = radius * (1 + (this.params.verticalExpansion / 100 - 1) * transition);
+        } else {
+            horizontal = radius;
+            vertical = radius;
         }
         const sweep = this.params.mouthShape === 'iwata'
             ? 0.18 * Math.max(0, radius - this.params.d_throat / 2) * transition : 0;
@@ -69,10 +77,153 @@ class HornGeometry {
 
     project(point, plane) {
         const section = this.section(point);
+        const planeAngle = plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
+        const vertex = this.vertex(point, angle);
         return {
             ...point,
-            x: point.x + (plane === 'horizontal' ? section.sweep : -section.sweep),
-            y: plane === 'horizontal' ? section.horizontal : section.vertical
+            x: vertex.x,
+            y: Math.hypot(vertex.y, vertex.z)
+        };
+    }
+}
+
+class DualHornGeometry {
+    static pairAxes(horizontal, vertical) {
+        if (horizontal.length === vertical.length &&
+            horizontal.every((point, index) => point.angle === vertical[index].angle &&
+                point.x === vertical[index].x && point.y === vertical[index].y)) {
+            return horizontal.map((point, index) => ({ ...point, vertical: vertical[index] }));
+        }
+        const progressFor = points => {
+            let maximum = 0;
+            const first = points[0];
+            const distance = points[points.length - 1].z - first.z;
+            if (!(distance > 0)) throw new RangeError('Distance de profil invalide.');
+            // A small distance component keeps the angular envelope strictly increasing through numerical reversals.
+            const progress = points.map(point => {
+                maximum = Math.max(maximum, point.angle - first.angle);
+                return maximum + 0.0001 * (point.z - first.z) / distance;
+            });
+            const total = progress[progress.length - 1];
+            return progress.map(value => value / total);
+        };
+        const horizontalProgress = progressFor(horizontal);
+        const verticalProgress = progressFor(vertical);
+        let index = 0;
+        return horizontal.map((point, pointIndex) => {
+            const target = horizontalProgress[pointIndex];
+            if (target === 0) return { ...point, vertical: vertical[0] };
+            while (index < vertical.length - 2 && verticalProgress[index + 1] <= target) index++;
+            const a = vertical[index], b = vertical[index + 1];
+            const difference = verticalProgress[index + 1] - verticalProgress[index];
+            if (!(difference > 0) || target < verticalProgress[index] - 1e-8 || target > verticalProgress[index + 1] + 1e-8) {
+                throw new RangeError('Impossible de raccorder les profils selon leur angle de repli.');
+            }
+            const fraction = Math.max(0, Math.min(1, (target - verticalProgress[index]) / difference));
+            const blended = {};
+            for (const key of ['x', 'y', 'z', 'S', 'h', 'angle']) {
+                blended[key] = a[key] + fraction * (b[key] - a[key]);
+            }
+            return { ...point, vertical: blended };
+        });
+    }
+
+    constructor(points, params) {
+        if (points.length < 2 || points.some(point => !point.vertical ||
+            !Number.isFinite(point.x) || !Number.isFinite(point.y) || point.y <= 0 ||
+            !Number.isFinite(point.vertical.x) || !Number.isFinite(point.vertical.y) || point.vertical.y <= 0) ||
+            !['pi', '4', 'rectangle', 'iwata'].includes(params.mouthShape)) {
+            throw new RangeError('Profils des deux axes invalides ou traversant l’axe.');
+        }
+        const values = params.mouthShape === 'iwata' ? [params.iwataRatio]
+            : params.mouthShape === 'rectangle' ? [params.horizontalExpansion, params.verticalExpansion] : [];
+        if (values.some(value => !Number.isFinite(value) || value <= 0)) {
+            throw new RangeError('Proportions de bouche invalides.');
+        }
+        this.params = params;
+        this.radius = point => Math.sqrt(Math.abs(point.y * point.vertical.y));
+        this.startRadius = this.radius(points[0]);
+        this.mouthPoint = points.reduce((max, point) => this.radius(point) > this.radius(max) ? point : max);
+        this.maxRadius = this.radius(this.mouthPoint);
+        if (!Number.isFinite(this.maxRadius) || this.maxRadius <= this.startRadius) {
+            throw new RangeError('Géométrie des deux axes invalide');
+        }
+    }
+
+    static iwataCoefficients() {
+        if (!DualHornGeometry.coefficients) {
+            const count = 2048;
+            let initial = 0, linear = 0, quadratic = 0;
+            for (let i = 0; i < count; i++) {
+                const angle = 2 * Math.PI * (i + 0.5) / count;
+                const u = Math.cos(angle), v = Math.sin(angle);
+                const start = 1 / Math.max(Math.abs(u), Math.abs(v));
+                const delta = HornGeometry.iwataScale(u, v) - start;
+                initial += start * start;
+                linear += 2 * start * delta;
+                quadratic += delta * delta;
+            }
+            DualHornGeometry.coefficients = [initial, linear, quadratic].map(value => Math.PI * value / count);
+        }
+        return DualHornGeometry.coefficients;
+    }
+
+    section(point) {
+        const baseH = Math.abs(point.y), baseV = Math.abs(point.vertical.y);
+        const fraction = Math.max(0, Math.min(1, (this.radius(point) - this.startRadius) / (this.maxRadius - this.startRadius)));
+        const transition = fraction * fraction * (3 - 2 * fraction);
+        let horizontal, vertical;
+        if (this.params.mouthShape === 'iwata') {
+            const ratio = Math.exp((1 - transition) * Math.log(baseV / baseH) +
+                transition * Math.log(this.params.iwataRatio / 100));
+            const [initial, linear, quadratic] = DualHornGeometry.iwataCoefficients();
+            const coefficient = initial + linear * transition + quadratic * transition * transition;
+            const targetArea = (initial * (1 - transition) + Math.PI * transition) * baseH * baseV;
+            horizontal = Math.sqrt(targetArea / (coefficient * ratio));
+            vertical = horizontal * ratio;
+        } else if (this.params.mouthShape === 'rectangle') {
+            horizontal = baseH * (1 + (this.params.horizontalExpansion / 100 - 1) * transition);
+            vertical = baseV * (1 + (this.params.verticalExpansion / 100 - 1) * transition);
+        } else {
+            const target = Math.sqrt(baseH * baseV);
+            horizontal = baseH + (target - baseH) * transition;
+            vertical = baseV + (target - baseV) * transition;
+        }
+        const sweep = this.params.mouthShape === 'iwata'
+            ? 0.18 * Math.max(0, this.radius(point) - this.startRadius) * transition : 0;
+        return { horizontal, vertical, transition, sweep };
+    }
+
+    vertex(point, angle) {
+        const section = this.section(point);
+        const u = Math.cos(angle), v = Math.sin(angle);
+        const start = 1 / Math.max(Math.abs(u), Math.abs(v));
+        const end = this.params.mouthShape === 'pi' ? 1
+            : this.params.mouthShape === 'iwata' ? HornGeometry.iwataScale(u, v) : start;
+        const factor = start + section.transition * (end - start);
+        return {
+            x: u * u * point.x + v * v * point.vertical.x + section.sweep * (u * u - v * v),
+            y: section.vertical * v * factor,
+            z: section.horizontal * u * factor
+        };
+    }
+
+    project(point, plane) {
+        const section = this.section(point);
+        const planeAngle = plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
+        const vertex = this.vertex(point, angle);
+        const weight = Math.sin(angle) ** 2;
+        const blend = key => point[key] * (1 - weight) + point.vertical[key] * weight;
+        return {
+            ...point,
+            x: vertex.x,
+            y: Math.hypot(vertex.y, vertex.z),
+            z: blend('z'),
+            S: blend('S'),
+            h: blend('h'),
+            angle: blend('angle')
         };
     }
 }

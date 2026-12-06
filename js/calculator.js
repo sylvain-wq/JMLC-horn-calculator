@@ -4,6 +4,18 @@
  */
 
 class HornCalculator {
+    static axisParameters(params) {
+        if (params.throatShape !== 'rectangle') return [params];
+        const { throatWidth, throatHeight } = params;
+        if (!Number.isFinite(throatWidth) || !Number.isFinite(throatHeight) || throatWidth <= 0 || throatHeight <= 0) {
+            throw new RangeError('Dimensions de gorge rectangulaire invalides.');
+        }
+        return [
+            { ...params, d_throat: throatWidth, F: 4 * throatHeight / throatWidth, planarThroat: true },
+            { ...params, d_throat: throatHeight, F: 4 * throatWidth / throatHeight, planarThroat: true }
+        ];
+    }
+
     static units(unit = 'mm') {
         if (unit !== 'mm' && unit !== 'in') {
             throw new Error(`Unité inconnue : ${unit}`);
@@ -206,9 +218,9 @@ class HornCalculator {
                 angle = initial.theta_0;
                 dtheta = initial.theta_0;
                 const h0 = this.calculateHalfLength(initial.S_throat, F);
-                x = throatAngleDegrees !== undefined || initial.theta_0 === 0
+                x = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
                     ? 0 : -2 * h0 * Math.pow(Math.sin(initial.theta_0 / 2), 2) / initial.theta_0;
-                y = throatAngleDegrees !== undefined || initial.theta_0 === 0
+                y = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
                     ? h0 : h0 * Math.sin(initial.theta_0) / initial.theta_0;
             } else {
                 const prev = this.results[pointIndex - 1];
@@ -378,7 +390,7 @@ class HornCalculator {
         const label = (fr, en) => language === 'en' ? en : fr;
         const selectedCount = selected.profile.length + selected.roll.length;
         const total = this.results.length + (this.roll ? this.roll.points.length : 0);
-        const shaped = this.metadata.mouthShape === 'iwata' || this.metadata.mouthShape === 'rectangle';
+        const shaped = this.metadata.throatShape === 'rectangle' || ['4', 'rectangle', 'iwata'].includes(this.metadata.mouthShape);
         const digits = !shaped && this.metadata.throatAngleDegrees === undefined && !this.roll && selectedCount === total ? units.lengthDigits : 9;
         const length = value => units.fromMm(value).toFixed(digits);
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);
@@ -390,18 +402,21 @@ class HornCalculator {
         content += '-----------\n';
         content += `${label('Vitesse du son', 'Speed of sound')}: ${this.metadata.c} m/s\n`;
         content += `${label('Fréquence de coupure', 'Cutoff frequency')}: ${this.metadata.f_co} Hz\n`;
-        content += `${label('Diamètre gorge', 'Throat diameter')}: ${length(this.metadata.d_throat)} ${units.label}\n`;
-        content += `${label('Facteur de horn T', 'Horn factor T')}: ${this.metadata.effectiveT}\n`;
+        content += this.metadata.throatShape === 'rectangle'
+            ? `${label('Gorge largeur / hauteur', 'Throat width / height')}: ${length(this.metadata.throatWidth)} / ${length(this.metadata.throatHeight)} ${units.label}\n`
+            : `${label('Diamètre gorge', 'Throat diameter')}: ${length(this.metadata.d_throat)} ${units.label}\n`;
+        content += `${label('Facteur de horn T', 'Horn factor T')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${this.metadata.effectiveT}${this.metadata.verticalAxis ? ` / ${this.metadata.verticalAxis.effectiveT}` : ''}\n`;
         if (shaped) {
             content += `${label('Forme approximative', 'Approximate shape')}: ${this.metadata.mouthShape}\n`;
             content += `${label('Coupe XY', 'XY section')}: ${this.metadata.sectionPlane}\n`;
             content += this.metadata.mouthShape === 'iwata'
                 ? `${label('Ratio hauteur / largeur', 'Height / width ratio')}: ${this.metadata.iwataRatio}%\n`
-                : `${label('Expansion horizontale / verticale', 'Horizontal / vertical expansion')}: ${this.metadata.horizontalExpansion}% / ${this.metadata.verticalExpansion}%\n`;
-            content += label('S et h sont les valeurs du modèle rond JMLC de référence, non celles de la surface 3D. Ne pas utiliser sans validation pour fabrication.\n',
-                'S and h are values from the round JMLC reference model, not the 3D surface. Do not manufacture without validation.\n');
+                : this.metadata.mouthShape === 'rectangle'
+                    ? `${label('Expansion horizontale / verticale', 'Horizontal / vertical expansion')}: ${this.metadata.horizontalExpansion}% / ${this.metadata.verticalExpansion}%\n` : '';
+            content += label('Z, S, h et angle proviennent des calculs de référence ; en diagonale ils sont interpolés. La surface 3D est approximative. Ne pas utiliser sans validation pour fabrication.\n',
+                'Z, S, h and angle come from the reference calculations; diagonal values are interpolated. The 3D surface is approximate. Do not manufacture without validation.\n');
         }
-        content += `${label('Demi-angle de gorge', 'Throat half-angle')}: ${(this.metadata.theta_0 * 180 / Math.PI).toFixed(2)}°`;
+        content += `${label('Demi-angle de gorge', 'Throat half-angle')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${(this.metadata.theta_0 * 180 / Math.PI).toFixed(2)}°${this.metadata.verticalAxis ? ` / ${(this.metadata.verticalAxis.theta_0 * 180 / Math.PI).toFixed(2)}°` : ''}`;
         content += this.metadata.throatAngleDegrees === undefined ? label(' (automatique)\n', ' (automatic)\n') : label(' (personnalisé)\n', ' (custom)\n');
         if (this.metadata.turnAngleDegrees !== undefined) {
             content += `${label('Repli depuis la tangente initiale', 'Fold from initial tangent')}: ${this.metadata.turnAngleDegrees}°\n`;
@@ -412,8 +427,8 @@ class HornCalculator {
                 : label('Rouleau: raccord tangent indisponible, profil ouvert\n', 'Roll: tangent connection unavailable, profile open\n');
         }
         content += `${label('Surface gorge', 'Throat area')}: ${area(this.metadata.S_throat)} ${units.areaLabel}\n`;
-        content += `${label('Surface max', 'Maximum area')}: ${area(this.metadata.maxSurface)} ${units.areaLabel}\n`;
-        content += `${label('Distance calculée', 'Calculated distance')}: ${length(this.metadata.maxLength)} ${units.label}\n`;
+        content += `${label('Surface max', 'Maximum area')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${area(this.metadata.maxSurface)}${this.metadata.verticalAxis ? ` / ${area(this.metadata.verticalAxis.maxSurface)}` : ''} ${units.areaLabel}\n`;
+        content += `${label('Distance calculée', 'Calculated distance')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${length(this.metadata.maxLength)}${this.metadata.verticalAxis ? ` / ${length(this.metadata.verticalAxis.maxLength)}` : ''} ${units.label}\n`;
         content += `${label('Nombre de points exportés', 'Number of exported points')}: ${selectedCount} / ${total}\n\n`;
 
         // Données
@@ -445,7 +460,7 @@ class HornCalculator {
         const selected = this.getExportPoints(count);
         const selectedCount = selected.profile.length + selected.roll.length;
         const total = this.results.length + (this.roll ? this.roll.points.length : 0);
-        const shaped = this.metadata.mouthShape === 'iwata' || this.metadata.mouthShape === 'rectangle';
+        const shaped = this.metadata.throatShape === 'rectangle' || ['4', 'rectangle', 'iwata'].includes(this.metadata.mouthShape);
         const digits = !shaped && this.metadata.throatAngleDegrees === undefined && !this.roll && selectedCount === total ? units.lengthDigits : 9;
         const length = value => units.fromMm(value).toFixed(digits);
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);

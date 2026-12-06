@@ -11,6 +11,8 @@ let calculationTimer = null;
 let statusTimer = null;
 let exportFollowMaximum = true;
 let statusSource = '';
+let rectangleRatioEdited = false;
+let savedRollChoice = null;
 
 function updateExportControls() {
     const field = document.getElementById('export_point_count');
@@ -64,14 +66,21 @@ function setExportMaximum() {
 
 function getHornParams() {
     const units = HornCalculator.units(currentUnit);
-    const mouthShape = document.getElementById('mouth_shape').value;
+    const mouthShape = document.querySelector('input[name="mouth_shape"]:checked').value;
+    const throatShape = document.querySelector('input[name="throat_shape"]:checked').value;
+    const throatWidth = units.toMm(parseFloat(document.getElementById('width_throat').value));
+    const throatHeight = units.toMm(parseFloat(document.getElementById('height_throat').value));
     return {
         c: parseFloat(document.getElementById('speed_sound').value),
         f_co: parseFloat(document.getElementById('freq_cutoff').value),
-        d_throat: units.toMm(parseFloat(document.getElementById('diameter_throat').value)),
+        d_throat: throatShape === 'round'
+            ? units.toMm(parseFloat(document.getElementById('diameter_throat').value)) : throatWidth,
         T: parseFloat(document.getElementById('horn_type').value),
-        F: mouthShape === '4' ? 4 : Math.PI,
+        F: Math.PI,
         mouthShape,
+        throatShape,
+        throatWidth,
+        throatHeight,
         horizontalExpansion: Number(document.getElementById('horizontal_expansion').value),
         verticalExpansion: Number(document.getElementById('vertical_expansion').value),
         iwataRatio: Number(document.getElementById('iwata_ratio').value),
@@ -86,17 +95,36 @@ function getHornParams() {
 }
 
 function updateMouthShapeSettings() {
-    const shape = document.getElementById('mouth_shape').value;
+    const shape = document.querySelector('input[name="mouth_shape"]:checked').value;
+    const rectangularThroat = document.querySelector('input[name="throat_shape"]:checked').value === 'rectangle';
     const rectangle = shape === 'rectangle';
     const iwata = shape === 'iwata';
+    document.querySelectorAll('input[name="mouth_shape"]').forEach(input => {
+        input.parentElement.classList.toggle('selected', input.checked);
+    });
     document.getElementById('rectangle_settings').hidden = !rectangle;
     document.getElementById('iwata_settings').hidden = !iwata;
-    document.getElementById('section_settings').hidden = !(rectangle || iwata);
-    for (const id of ['horizontal_expansion', 'vertical_expansion']) {
+    document.getElementById('geometry_note').hidden = shape === 'pi' && !rectangularThroat;
+    document.getElementById('round_throat_settings').hidden = rectangularThroat;
+    document.getElementById('rect_throat_settings').hidden = !rectangularThroat;
+    document.getElementById('diameter_throat').disabled = rectangularThroat;
+    for (const id of ['width_throat', 'height_throat']) {
+        document.getElementById(id).disabled = !rectangularThroat;
+    }
+    for (const id of ['horizontal_expansion', 'vertical_expansion', 'rectangle_ratio']) {
         document.getElementById(id).disabled = !rectangle;
     }
     document.getElementById('iwata_ratio').disabled = !iwata;
-    document.getElementById('section_plane').disabled = !(rectangle || iwata);
+    const closeRoll = document.querySelector('input[name="close_roll"][value="yes"]');
+    if (rectangularThroat && !closeRoll.disabled) {
+        savedRollChoice = closeRoll.checked;
+        document.querySelector('input[name="close_roll"][value="no"]').checked = true;
+    } else if (!rectangularThroat && closeRoll.disabled) {
+        if (savedRollChoice) closeRoll.checked = true;
+        savedRollChoice = null;
+    }
+    closeRoll.disabled = rectangularThroat;
+    document.getElementById('roll_dual_notice').hidden = !rectangularThroat;
 }
 
 function updateShapeWarning() {
@@ -107,7 +135,8 @@ function updateShapeWarning() {
         warning.textContent = '';
         return;
     }
-    const planes = crossings.map(plane => plane === 'horizontal' ? tr('horizontale', 'horizontal') : tr('verticale', 'vertical')).join(', ');
+    const planes = crossings.map(plane => plane === 'horizontal' ? tr('horizontale', 'horizontal')
+        : plane === 'vertical' ? tr('verticale', 'vertical') : tr('diagonale', 'diagonal')).join(', ');
     warning.textContent = tr(`⚠️ La coupe ${planes} se croise. Modifiez les paramètres ; ne fabriquez pas cette géométrie.`,
         `⚠️ The ${planes} section crosses itself. Change the parameters; do not manufacture this geometry.`);
 }
@@ -116,7 +145,8 @@ function changeLengthUnit(unit) {
     if (unit === currentUnit) return;
     const oldUnits = HornCalculator.units(currentUnit);
     const newUnits = HornCalculator.units(unit);
-    for (const [id, min, max] of [['diameter_throat', 0.01, 500], ['max_length', 0.01, 20000]]) {
+    for (const [id, min, max] of [['diameter_throat', 0.01, 500], ['width_throat', 0.01, 500],
+        ['height_throat', 0.01, 500], ['max_length', 0.01, 20000]]) {
         const field = document.getElementById(id);
         const value = field.value === '' ? null : oldUnits.toMm(Number(field.value));
         field.min = newUnits.fromMm(min);
@@ -135,7 +165,9 @@ function changeLengthUnit(unit) {
 
 function updateThroatWarning() {
     const warning = document.getElementById('throat_warning');
-    const fields = ['speed_sound', 'freq_cutoff', 'diameter_throat', 'max_length']
+    const throatFields = document.querySelector('input[name="throat_shape"]:checked').value === 'round'
+        ? ['diameter_throat'] : ['width_throat', 'height_throat'];
+    const fields = ['speed_sound', 'freq_cutoff', ...throatFields, 'max_length']
         .map(id => document.getElementById(id));
     if (document.getElementById('throat_angle_mode').value === 'manual') {
         fields.push(document.getElementById('throat_angle'));
@@ -146,12 +178,12 @@ function updateThroatWarning() {
         return;
     }
 
-    const initial = new HornCalculator(getHornParams()).calculateInitialParams();
-    const tooLarge = Math.abs(initial.openingSlope1) > 1 || Math.abs(initial.openingSlope2) > 1;
+    const initials = HornCalculator.axisParameters(getHornParams()).map(params => new HornCalculator(params).calculateInitialParams());
+    const tooLarge = initials.some(initial => Math.abs(initial.openingSlope1) > 1 || Math.abs(initial.openingSlope2) > 1);
     warning.hidden = !tooLarge;
     warning.textContent = tooLarge
-        ? tr('⚠️ La gorge est trop grande pour cette fréquence et ces paramètres : le modèle ne peut pas calculer le profil avec le pas actuel. Réduisez le diamètre de gorge ou la fréquence. Cette limite est mathématique, pas un critère acoustique.',
-            '⚠️ The throat is too large for this frequency and these parameters: the model cannot calculate the profile with the current step. Reduce the throat diameter or frequency. This is a mathematical limit, not an acoustic criterion.')
+        ? tr('⚠️ La gorge est trop grande pour cette fréquence et ces paramètres : réduisez ses dimensions ou la fréquence. Cette limite est mathématique, pas un critère acoustique.',
+            '⚠️ The throat is too large for this frequency and these parameters: reduce its dimensions or the frequency. This is a mathematical limit, not an acoustic criterion.')
         : '';
 }
 
@@ -197,8 +229,13 @@ function calculateHorn() {
         }
         const units = HornCalculator.units(currentUnit);
         const bounds = (min, max) => `${Number(units.fromMm(min).toPrecision(10))} et ${Number(units.fromMm(max).toPrecision(10))} ${units.label}`;
-        if (!Number.isFinite(d_throat) || !document.getElementById('diameter_throat').validity.valid) {
-            showStatus(`⚠️ Le diamètre de la gorge doit être entre ${bounds(0.01, 500)}`, 'error');
+        const throatFields = params.throatShape === 'round' ? ['diameter_throat'] : ['width_throat', 'height_throat'];
+        if (!Number.isFinite(d_throat) || throatFields.some(id => {
+            const field = document.getElementById(id);
+            return field.value === '' || !field.validity.valid || !Number.isFinite(field.valueAsNumber);
+        })) {
+            showStatus(tr(`⚠️ Les dimensions de la gorge doivent être entre ${bounds(0.01, 500)}`,
+                `⚠️ Throat dimensions must be between ${bounds(0.01, 500)}`), 'error');
             return;
         }
         if (!Number.isFinite(L_max) || !document.getElementById('max_length').validity.valid) {
@@ -215,7 +252,7 @@ function calculateHorn() {
             return;
         }
         const shapeFields = params.mouthShape === 'rectangle'
-            ? ['horizontal_expansion', 'vertical_expansion']
+            ? ['horizontal_expansion', 'vertical_expansion', ...(rectangleRatioEdited ? ['rectangle_ratio'] : [])]
             : params.mouthShape === 'iwata' ? ['iwata_ratio'] : [];
         if (shapeFields.some(id => {
             const field = document.getElementById(id);
@@ -227,22 +264,56 @@ function calculateHorn() {
         }
 
         // Créer le calculateur
-        const calculator = new HornCalculator(params);
+        const axes = HornCalculator.axisParameters(params).map(axis => new HornCalculator(axis));
+        const calculator = axes[0];
 
         // Lancer le calcul
         const result = calculator.calculate();
 
         if (result.success) {
+            if (axes.length === 2) {
+                const verticalResult = axes[1].calculate();
+                if (!verticalResult.success) {
+                    showStatus(`❌ ${tr('Axe vertical', 'Vertical axis')}: ${verticalResult.message}`, 'error');
+                    return;
+                }
+                calculator.metadata.verticalAxis = axes[1].metadata;
+            }
             hornData = {
                 calculator: calculator,
                 params: calculator.params,
                 metadata: calculator.metadata,
-                points: calculator.results
+                points: calculator.results,
+                axisMetadata: axes.length === 2 ? axes.map(axis => axis.metadata) : null
             };
-            if (shapeFields.length) {
-                hornData.referencePoints = calculator.results;
+            if (shapeFields.length || params.mouthShape === '4' || axes.length === 2) {
+                hornData.referencePoints = axes.length === 2
+                    ? DualHornGeometry.pairAxes(calculator.results, axes[1].results) : calculator.results;
                 hornData.referenceRoll = calculator.roll;
-                hornData.geometry = new HornGeometry(hornData.referencePoints, params);
+                hornData.geometry = axes.length === 2
+                    ? new DualHornGeometry(hornData.referencePoints, params) : new HornGeometry(hornData.referencePoints, params);
+                if (params.mouthShape === 'rectangle') {
+                    let mouth = hornData.geometry.section(hornData.geometry.mouthPoint);
+                    if (rectangleRatioEdited) {
+                        const desired = document.getElementById('rectangle_ratio').valueAsNumber / 100;
+                        const expansion = params.verticalExpansion * desired / (mouth.vertical / mouth.horizontal);
+                        if (!Number.isFinite(expansion) || expansion < 25 || expansion > 300) {
+                            clearResults();
+                            showStatus(tr('⚠️ Ce ratio nécessite une expansion verticale hors des limites de 25 à 300 %.',
+                                '⚠️ This ratio requires vertical expansion outside the 25–300% limits.'), 'error');
+                            return;
+                        }
+                        params.verticalExpansion = expansion;
+                        for (const axis of axes) {
+                            axis.params.verticalExpansion = expansion;
+                            axis.metadata.verticalExpansion = expansion;
+                        }
+                        document.getElementById('vertical_expansion').value = expansion;
+                        mouth = hornData.geometry.section(hornData.geometry.mouthPoint);
+                    }
+                    document.getElementById('rectangle_ratio').value = Number((100 * mouth.vertical / mouth.horizontal).toPrecision(10));
+                    rectangleRatioEdited = false;
+                }
                 const project = plane => ({
                     profile: hornData.referencePoints.map(point => hornData.geometry.project(point, plane)),
                     roll: hornData.referenceRoll
@@ -250,10 +321,13 @@ function calculateHorn() {
                 });
                 const horizontal = project('horizontal');
                 const vertical = project('vertical');
+                const diagonal = project('diagonal');
                 hornData.crossingPlanes = [];
                 if (exportHasCrossings(horizontal)) hornData.crossingPlanes.push('horizontal');
                 if (exportHasCrossings(vertical)) hornData.crossingPlanes.push('vertical');
-                const selected = params.sectionPlane === 'horizontal' ? horizontal : vertical;
+                if (exportHasCrossings(diagonal)) hornData.crossingPlanes.push('diagonal');
+                const selected = params.sectionPlane === 'horizontal' ? horizontal
+                    : params.sectionPlane === 'vertical' ? vertical : diagonal;
                 calculator.results = selected.profile;
                 if (hornData.referenceRoll) {
                     calculator.roll = {
@@ -310,6 +384,7 @@ function displayResults() {
     if (!hornData) return;
 
     const { metadata, points } = hornData;
+    const axes = hornData.axisMetadata;
     const units = HornCalculator.units(currentUnit);
     const length = (value, digits = 1) => units.fromMm(value).toFixed(currentUnit === 'in' ? Math.max(digits, 4) : digits);
     const area = value => units.areaFromMm(value).toFixed(currentUnit === 'in' ? 4 : 0);
@@ -318,17 +393,17 @@ function displayResults() {
     const paramsHTML = `
         <tr><td>${tr('Surface de gorge', 'Throat area')}</td><td>${area(metadata.S_throat)} ${units.areaLabel}</td></tr>
         <tr><td>${tr('Coeff. Flare (m)', 'Flare coefficient (m)')}</td><td>${metadata.m.toFixed(4)}</td></tr>
-        <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}</td><td>${metadata.effectiveT.toFixed(4)}${metadata.throatAngleDegrees === undefined ? '' : tr(' (ajusté)', ' (adjusted)')}</td></tr>
-        <tr><td>${tr('Rayon de courbure', 'Curvature radius')}</td><td>${metadata.R === null ? tr('∞ (front plan)', '∞ (flat wavefront)') : `${length(metadata.R)} ${units.label}`}</td></tr>
-        <tr><td>${tr('Angle initial (θ₀)', 'Initial angle (θ₀)')}</td><td>${(metadata.theta_0 * 180 / Math.PI).toFixed(2)}°</td></tr>
+        <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}${axes ? ' H / V' : ''}</td><td>${axes ? axes.map(axis => axis.effectiveT.toFixed(4)).join(' / ') : metadata.effectiveT.toFixed(4)}${metadata.throatAngleDegrees === undefined ? '' : tr(' (ajusté)', ' (adjusted)')}</td></tr>
+        <tr><td>${tr('Rayon de courbure', 'Curvature radius')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => axis.R === null ? tr('∞ (front plan)', '∞ (flat wavefront)') : `${length(axis.R)} ${units.label}`).join(' / ')}</td></tr>
+        <tr><td>${tr('Angle initial (θ₀)', 'Initial angle (θ₀)')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => `${(axis.theta_0 * 180 / Math.PI).toFixed(2)}°`).join(' / ')}</td></tr>
         <tr><td>${tr('Repli atteint', 'Fold reached')}</td><td>${metadata.turnAngleDegrees.toFixed(0)}°</td></tr>
         ${hornData.calculator.roll ? `<tr><td>${tr('Rouleau', 'Roll')}</td><td>${tr('Fermé', 'Closed')}</td></tr>` : ''}
         <tr><td>${tr("Pas d'itération", 'Iteration step')}</td><td>${length(metadata.delta_z, currentUnit === 'in' ? 6 : 4)} ${units.label}</td></tr>
-        <tr><td>${tr('Distance calculée (Z)', 'Calculated distance (Z)')}</td><td>${length(metadata.maxLength)} ${units.label}</td></tr>
+        <tr><td>${tr('Distance calculée (Z)', 'Calculated distance (Z)')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => length(axis.maxLength)).join(' / ')} ${units.label}</td></tr>
         <tr><td>${tr('Dimension hors tout (Y)', 'Overall size (Y)')}</td><td>${length(2 * Math.max(Math.abs(metadata.minY), Math.abs(metadata.maxY)))} ${units.label}</td></tr>
         <tr><td>${tr('Longueur hors tout (X)', 'Overall length (X)')}</td><td>${length(metadata.maxX - metadata.minX)} ${units.label}</td></tr>
         <tr><td>${tr('Surface min', 'Minimum area')}</td><td>${area(metadata.minSurface)} ${units.areaLabel}</td></tr>
-        <tr><td>${tr('Surface max', 'Maximum area')}</td><td>${area(metadata.maxSurface)} ${units.areaLabel}</td></tr>
+        <tr><td>${tr('Surface max', 'Maximum area')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => area(axis.maxSurface)).join(' / ')} ${units.areaLabel}</td></tr>
         <tr><td>${tr('Nombre de points', 'Number of points')}</td><td>${metadata.pointCount}</td></tr>
     `;
     document.getElementById('params_table').innerHTML = paramsHTML;
@@ -615,7 +690,7 @@ function drawProfile() {
     // Dessiner la gorge (cercle de départ)
     if (points.length > 0) {
         const firstPoint = points[0];
-        const throatRadius = hornData.metadata.d_throat / 2;
+        const throatRadius = Math.abs(firstPoint.y);
         ctx.fillStyle = 'rgba(243, 212, 139, 0.15)';
         ctx.strokeStyle = '#f3d48b';
         ctx.lineWidth = 2;
@@ -647,7 +722,8 @@ function drawProfile() {
     ctx.stroke();
 
     const widthLabel = hornData.geometry
-        ? (hornData.params.sectionPlane === 'horizontal' ? tr('Largeur', 'Width') : tr('Hauteur', 'Height'))
+        ? (hornData.params.sectionPlane === 'horizontal' ? tr('Largeur', 'Width')
+            : hornData.params.sectionPlane === 'vertical' ? tr('Hauteur', 'Height') : tr('Diagonale', 'Diagonal'))
         : hornData.params.F === Math.PI ? tr('Diamètre', 'Diameter') : tr('Largeur', 'Width');
     const units = HornCalculator.units(currentUnit);
     const lengthText = `${tr('Longueur X', 'Length X')} : ${units.fromMm(overallLength).toFixed(currentUnit === 'in' ? 4 : 2)} ${units.label}`;
@@ -699,6 +775,8 @@ function clearResults() {
  */
 function resetForm() {
     clearTimeout(calculationTimer);
+    rectangleRatioEdited = false;
+    savedRollChoice = null;
     exportFollowMaximum = true;
     document.getElementById('config_form').reset();
     document.querySelector(`input[name="length_unit"][value="${currentUnit}"]`).checked = true;
@@ -707,11 +785,13 @@ function resetForm() {
     document.getElementById('speed_sound').value = 344;
     document.getElementById('freq_cutoff').value = 340;
     document.getElementById('diameter_throat').value = units.fromMm(50.8);
+    document.getElementById('width_throat').value = units.fromMm(50.8);
+    document.getElementById('height_throat').value = units.fromMm(25.4);
     document.getElementById('horn_type').value = '1';
     document.getElementById('throat_angle_mode').value = 'auto';
     document.getElementById('throat_angle').value = 0;
     updateThroatAngleMode();
-    document.getElementById('mouth_shape').value = 'pi';
+    document.querySelector('input[name="mouth_shape"][value="pi"]').checked = true;
     updateMouthShapeSettings();
     updateReferenceLength();
     document.getElementById('turn_angle').value = 360;
@@ -774,7 +854,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('reset_3d').addEventListener('click', () => profile3d.resetView());
     document.getElementById('throat_angle_mode').addEventListener('input', updateThroatAngleMode);
-    document.getElementById('mouth_shape').addEventListener('input', updateMouthShapeSettings);
+    document.querySelectorAll('input[name="mouth_shape"], input[name="throat_shape"]').forEach(input => {
+        input.addEventListener('input', updateMouthShapeSettings);
+    });
     document.querySelectorAll('input[name="length_unit"]').forEach(input => {
         input.addEventListener('input', () => changeLengthUnit(input.value));
     });
@@ -782,7 +864,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('turn_angle_val').textContent = e.target.value;
     });
     document.getElementById('freq_cutoff').addEventListener('input', updateReferenceLength);
-    document.getElementById('config_form').addEventListener('input', () => {
+    document.getElementById('config_form').addEventListener('input', event => {
+        rectangleRatioEdited = event.target.id === 'rectangle_ratio';
         updateThroatWarning();
         clearTimeout(calculationTimer);
         document.getElementById('export_btn').disabled = true;

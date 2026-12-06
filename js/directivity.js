@@ -55,11 +55,13 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0) {
     const minFrequency = data.params.f_co;
     const maxFrequency = 20000;
     const reference = data.referencePoints || data.points;
-    const mouth = reference.reduce((largest, point) => Math.abs(point.y) > Math.abs(largest.y) ? point : largest);
+    const mouth = data.geometry ? data.geometry.mouthPoint
+        : reference.reduce((largest, point) => Math.abs(point.y) > Math.abs(largest.y) ? point : largest);
     const section = data.geometry ? data.geometry.section(mouth) : null;
     const aperture = section ? 2 * section.horizontal : 2 * Math.abs(mouth.y);
     const heightMm = section ? 2 * section.vertical : aperture;
-    const shape = section ? 'rectangle' : data.params.F === Math.PI ? 'round' : 'square';
+    const shape = data.params.mouthShape === 'pi' ? 'round'
+        : section ? 'rectangle' : data.params.F === Math.PI ? 'round' : 'square';
     const units = HornCalculator.units(currentUnit);
     const singleFrequency = minFrequency === maxFrequency;
     const frequencyAt = fraction => singleFrequency ? maxFrequency :
