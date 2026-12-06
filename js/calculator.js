@@ -452,7 +452,9 @@ class HornCalculator {
         content += `${label('Demi-angle de gorge', 'Throat half-angle')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${(this.metadata.theta_0 * 180 / Math.PI).toFixed(2)}°${this.metadata.verticalAxis ? ` / ${(this.metadata.verticalAxis.theta_0 * 180 / Math.PI).toFixed(2)}°` : ''}`;
         content += this.metadata.throatAngleDegrees === undefined ? label(' (automatique)\n', ' (automatic)\n') : label(' (personnalisé)\n', ' (custom)\n');
         if (this.metadata.turnAngleDegrees !== undefined) {
-            content += `${label('Repli depuis la tangente initiale', 'Fold from initial tangent')}: ${this.metadata.turnAngleDegrees}°\n`;
+            content += `${this.metadata.flangeThickness > 0
+                ? label('Repli depuis le raccord flange-horn', 'Fold from flange-horn junction')
+                : label('Repli depuis la tangente initiale', 'Fold from initial tangent')}: ${this.metadata.turnAngleDegrees}°\n`;
         }
         if (this.metadata.closeRoll) {
             content += this.roll
