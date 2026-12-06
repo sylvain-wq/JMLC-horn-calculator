@@ -135,6 +135,11 @@
     </div>
 
     <div class="test-section">
+        <h2>Test 16: Flange de montage</h2>
+        <div id="test16"></div>
+    </div>
+
+    <div class="test-section">
         <h2>Résumé Tests</h2>
         <div id="summary"></div>
     </div>
@@ -994,6 +999,59 @@
         }
 
         // RÉSUMÉ
+        const test16 = document.getElementById('test16');
+        try {
+            const close = (actual, expected) => {
+                if (Math.abs(actual - expected) > 1e-8) throw new Error(`${actual} ≠ ${expected}`);
+            };
+            const points = [{ x: 0, y: 25 }, { x: 5, y: 26 }, { x: 15, y: 30 }];
+            const round = new MountingFlange('round', 100, 100, 10, points, null);
+            close(round.start[0].z, 25);
+            close(round.end[0].z, 28);
+            close(round.profileSection(points).at(-1).y, 28);
+            const horn = round.hornSection(points);
+            close(horn[0].x, 10);
+            close(horn[0].y, 28);
+            close(horn[1].x, 15);
+            const profile3d = new HornProfile3D(document.createElement('canvas'));
+            profile3d.setProfile(points, Math.PI, [], null, round);
+            const centerX = 7.5;
+            close(profile3d.vertices[0].x + centerX, 10);
+            close(profile3d.vertices[2 * 48].x + centerX, 15);
+            close(profile3d.vertices[3 * 48].x + centerX, 0);
+            close(profile3d.vertices[5 * 48].x + centerX, 10);
+            const geometry = { vertex: (point, angle) => {
+                const u = Math.cos(angle), v = Math.sin(angle);
+                const scale = 1 / Math.max(Math.abs(u), Math.abs(v));
+                return { x: point.x, y: point.y * 0.6 * v * scale, z: point.y * u * scale };
+            } };
+            const rect = new MountingFlange('rectangle', 100, 80, 10, points, geometry);
+            close(rect.section(0).outer, 50);
+            close(rect.start[12].y, 15);
+            close(rect.end[12].y, 16.8);
+            close(rect.section(Math.PI / 4).outer, 40 * Math.SQRT2);
+            const vertices = [], faces = [];
+            rect.appendMesh(vertices, faces, 48);
+            if (vertices.length !== 192 || faces.length !== 144) throw new Error('Maillage incomplet');
+            for (const dimensions of [[50, 80, 10], [100, 80, 30]]) {
+                let rejected = false;
+                try {
+                    new MountingFlange('rectangle', dimensions[0], dimensions[1], dimensions[2],
+                        points, geometry);
+                } catch (error) {
+                    rejected = error instanceof RangeError;
+                }
+                if (!rejected) throw new Error('Dimensions invalides acceptées');
+            }
+            test16.textContent = '✅ Ouvertures, coupes, maillage et dimensions invalides vérifiés';
+            test16.className = 'success';
+            results.push({ name: 'Flange de montage', status: 'success' });
+        } catch (error) {
+            test16.textContent = `❌ Erreur: ${error.message}`;
+            test16.className = 'error';
+            results.push({ name: 'Flange de montage', status: 'error', error: error.message });
+        }
+
         const summary = document.getElementById('summary');
         const passed = results.filter(r => r.status === 'success').length;
         const failed = results.filter(r => r.status === 'error').length;

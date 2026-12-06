@@ -332,6 +332,114 @@ class DirectionalHornGeometry extends DualHornGeometry {
     }
 }
 
+class MountingFlange {
+    constructor(shape, width, height, thickness, points, geometry) {
+        this.shape = shape;
+        this.width = width;
+        this.height = height;
+        this.thickness = thickness;
+        if (!['round', 'rectangle'].includes(shape) || ![width, height, thickness].every(Number.isFinite) ||
+            width <= 0 || height <= 0 || thickness <= 0 || points.length < 2) {
+            throw new RangeError('Dimensions de flange invalides.');
+        }
+        this.x = points[0].x;
+        this.start = [];
+        this.end = [];
+        const sides = 48;
+        for (let j = 0; j < sides; j++) {
+            const angle = 2 * Math.PI * j / sides;
+            const vertex = point => geometry ? geometry.vertex(point, angle) : {
+                x: point.x, y: point.y * Math.sin(angle), z: point.y * Math.cos(angle)
+            };
+            const start = vertex(points[0]);
+            if (Math.abs(start.x - this.x) > 1e-7 || !this.contains(start)) {
+                throw new RangeError('La flange doit entourer la gorge et son profil sur toute son épaisseur.');
+            }
+            this.start.push(start);
+            let previous = start;
+            let end = null;
+            for (let i = 1; i < points.length; i++) {
+                const current = vertex(points[i]);
+                if (current.x <= previous.x) break;
+                if (current.x >= this.x + thickness) {
+                    const fraction = (this.x + thickness - previous.x) / (current.x - previous.x);
+                    end = {
+                        x: this.x + thickness,
+                        y: previous.y + fraction * (current.y - previous.y),
+                        z: previous.z + fraction * (current.z - previous.z)
+                    };
+                    break;
+                }
+                if (!this.contains(current)) break;
+                previous = current;
+            }
+            if (!end || !this.contains(end)) {
+                throw new RangeError('La flange doit entourer la gorge et son profil sur toute son épaisseur.');
+            }
+            this.end.push(end);
+        }
+    }
+
+    contains(vertex) {
+        return this.shape === 'round'
+            ? Math.hypot(vertex.y, vertex.z) < this.width / 2
+            : Math.abs(vertex.z) < this.width / 2 && Math.abs(vertex.y) < this.height / 2;
+    }
+
+    section(angle) {
+        return { outer: this.shape === 'round' ? this.width / 2 :
+            Math.min(Math.abs(Math.cos(angle)) < 1e-12 ? Infinity : this.width / (2 * Math.abs(Math.cos(angle))),
+                Math.abs(Math.sin(angle)) < 1e-12 ? Infinity : this.height / (2 * Math.abs(Math.sin(angle)))) };
+    }
+
+    profileSection(points) {
+        const endX = this.x + this.thickness;
+        const section = [points[0]];
+        for (let i = 1; i < points.length; i++) {
+            const a = points[i - 1], b = points[i];
+            if (b.x <= a.x) break;
+            if (b.x >= endX) {
+                const fraction = (endX - a.x) / (b.x - a.x);
+                section.push({ x: endX, y: a.y + fraction * (b.y - a.y) });
+                return section;
+            }
+            section.push(b);
+        }
+        throw new RangeError('La flange doit entourer la gorge et son profil sur toute son épaisseur.');
+    }
+
+    hornSection(points) {
+        const inner = this.profileSection(points);
+        const end = inner[inner.length - 1];
+        const remaining = points.slice(inner.length - 1);
+        if (remaining[0].x === end.x) remaining.shift();
+        return [end, ...remaining];
+    }
+
+    appendMesh(vertices, faces, sides) {
+        const start = vertices.length;
+        for (let ring = 0; ring < 4; ring++) {
+            for (let j = 0; j < sides; j++) {
+                const angle = 2 * Math.PI * j / sides;
+                const cosine = Math.cos(angle), sine = Math.sin(angle);
+                const factor = this.shape === 'round' ? 1 : 1 / Math.max(Math.abs(cosine), Math.abs(sine));
+                vertices.push(ring === 0 ? { ...this.start[j] } : ring === 3 ? { ...this.end[j] } : {
+                    x: this.x + (ring === 2 ? this.thickness : 0),
+                    y: this.height / 2 * sine * factor,
+                    z: this.width / 2 * cosine * factor
+                });
+            }
+        }
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < sides; j++) {
+                const next = (j + 1) % sides;
+                faces.push([start + i * sides + j, start + i * sides + next,
+                    start + (i + 1) * sides + next, start + (i + 1) * sides + j]);
+            }
+        }
+    }
+}
+
 class HornProfile3D {
     constructor(canvas) {
         this.canvas = canvas;
@@ -385,9 +493,10 @@ class HornProfile3D {
         });
     }
 
-    setProfile(points, shapeFactor, rollPoints = [], geometry = null) {
+    setProfile(points, shapeFactor, rollPoints = [], geometry = null, flange = null) {
         this.vertices = [];
         this.faces = [];
+        this.flangeFaces = new Set();
         if (points.length < 2) return;
         const samples = [];
         const profileRings = Math.min(points.length, 240);
@@ -402,23 +511,44 @@ class HornProfile3D {
         const sides = 48;
         if (rings < 2) return;
 
+        const innerVertices = [];
+        const crossed = Array(sides).fill(false);
         for (let i = 0; i < rings; i++) {
             const point = samples[i];
             for (let j = 0; j < sides; j++) {
                 const angle = 2 * Math.PI * j / sides;
-                if (geometry) {
-                    this.vertices.push(geometry.vertex(point, angle));
-                    continue;
+                let vertex;
+                if (geometry) vertex = geometry.vertex(point, angle);
+                else {
+                    let y = Math.sin(angle), z = Math.cos(angle);
+                    if (shapeFactor === 4) {
+                        const divisor = Math.max(Math.abs(y), Math.abs(z));
+                        y /= divisor;
+                        z /= divisor;
+                    }
+                    vertex = { x: point.x, y: point.y * y, z: point.y * z };
                 }
-                let y = Math.cos(angle);
-                let z = Math.sin(angle);
-                if (shapeFactor === 4) {
-                    const divisor = Math.max(Math.abs(y), Math.abs(z));
-                    y /= divisor;
-                    z /= divisor;
-                }
-                this.vertices.push({ x: point.x, y: point.y * y, z: point.y * z });
+                if (flange) {
+                    if (!crossed[j] && vertex.x >= flange.x + flange.thickness) crossed[j] = true;
+                    innerVertices.push(crossed[j] ? { ...flange.end[j] } : { ...vertex });
+                    this.vertices.push(crossed[j] ? vertex : { ...flange.end[j] });
+                } else this.vertices.push(vertex);
             }
+        }
+        if (flange) {
+            const start = this.vertices.length;
+            this.vertices.push(...innerVertices);
+            for (let i = 0; i < rings - 1; i++) {
+                for (let j = 0; j < sides; j++) {
+                    const next = (j + 1) % sides;
+                    this.flangeFaces.add(this.faces.length);
+                    this.faces.push([start + i * sides + j, start + i * sides + next,
+                        start + (i + 1) * sides + next, start + (i + 1) * sides + j]);
+                }
+            }
+            const firstFace = this.faces.length;
+            flange.appendMesh(this.vertices, this.faces, sides);
+            for (let i = firstFace; i < this.faces.length; i++) this.flangeFaces.add(i);
         }
         const minX = this.vertices.reduce((min, vertex) => Math.min(min, vertex.x), Infinity);
         const maxX = this.vertices.reduce((max, vertex) => Math.max(max, vertex.x), -Infinity);
@@ -479,8 +609,9 @@ class HornProfile3D {
                 z: sinPitch * vertex.y + cosPitch * z
             };
         });
-        const faces = this.faces.map(indices => ({
+        const faces = this.faces.map((indices, index) => ({
             indices,
+            flange: this.flangeFaces && this.flangeFaces.has(index),
             depth: indices.reduce((sum, index) => sum + vertices[index].z, 0) / 4
         }));
         faces.sort((a, b) => a.depth - b.depth);
@@ -495,7 +626,8 @@ class HornProfile3D {
             const normalLength = Math.hypot(nx, ny, nz);
             const light = normalLength ? Math.abs((nx * 0.35 - ny * 0.45 + nz * 0.82) / normalLength) : 0;
             const brightness = 0.55 + 0.45 * Math.min(1, light);
-            ctx.fillStyle = `rgb(${Math.round(165 * brightness)}, ${Math.round(207 * brightness)}, ${Math.round(45 * brightness)})`;
+            const color = face.flange ? [243, 212, 139] : [165, 207, 45];
+            ctx.fillStyle = `rgb(${color.map(component => Math.round(component * brightness)).join(',')})`;
             ctx.strokeStyle = ctx.fillStyle;
             ctx.lineWidth = 0.3;
             ctx.beginPath();
