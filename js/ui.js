@@ -259,7 +259,9 @@ function updateDirectivity() {
     const horizontal = document.getElementById('directivity_horizontal');
     const vertical = document.getElementById('directivity_vertical');
     const aperture = drawDirectivity(horizontal, hornData, tr('Plan horizontal', 'Horizontal plane'));
-    drawDirectivity(vertical, hornData, tr('Plan vertical', 'Vertical plane'));
+    drawDirectivity(vertical, hornData, tr('Plan vertical', 'Vertical plane'), 90);
+    drawDirectivity(document.getElementById('directivity_diagonal'), hornData,
+        tr('Plan diagonal à 45°', 'Diagonal plane at 45°'), 45);
     const units = HornCalculator.units(currentUnit);
     document.getElementById('directivity_aperture').textContent =
         `${tr('Largeur équivalente', 'Equivalent width')} : ${aperture.toFixed(currentUnit === 'in' ? 4 : 2)} ${units.label}`;
@@ -589,7 +591,7 @@ function clearResults() {
     const canvas = document.getElementById('profileCanvas');
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
     canvas.setAttribute('aria-label', tr('Profil 2D du horn', '2D horn profile'));
-    for (const id of ['directivity_horizontal', 'directivity_vertical']) {
+    for (const id of ['directivity_horizontal', 'directivity_vertical', 'directivity_diagonal']) {
         const directivity = document.getElementById(id);
         directivity.getContext('2d').clearRect(0, 0, directivity.width, directivity.height);
         directivity.setAttribute('aria-label', tr('Aucun profil valide', 'No valid profile'));

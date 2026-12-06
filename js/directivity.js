@@ -1,4 +1,8 @@
 class IdealAperture {
+    static sinc(x) {
+        return Math.abs(x) < 1e-8 ? 1 : Math.sin(x) / x;
+    }
+
     static besselJ1(x) {
         const sign = x < 0 ? -1 : 1;
         x = Math.abs(x);
@@ -20,22 +24,28 @@ class IdealAperture {
         return sign * Math.sqrt(2 / (Math.PI * x)) * (p * Math.cos(phase) - q * Math.sin(phase));
     }
 
-    static levelDb(frequency, angleDegrees, apertureMm, speed, shape) {
+    static levelDb(frequency, angleDegrees, apertureMm, speed, shape, planeDegrees = 0) {
         if (!Number.isFinite(frequency) || frequency <= 0 ||
             !Number.isFinite(angleDegrees) || Math.abs(angleDegrees) > 90 ||
             !Number.isFinite(apertureMm) || apertureMm <= 0 ||
-            !Number.isFinite(speed) || speed <= 0 || (shape !== 'round' && shape !== 'square')) {
+            !Number.isFinite(speed) || speed <= 0 || (shape !== 'round' && shape !== 'square') ||
+            !Number.isFinite(planeDegrees) || planeDegrees < 0 || planeDegrees > 90) {
             throw new RangeError('Invalid ideal aperture parameters');
         }
         const x = Math.PI * frequency * (apertureMm / 1000) *
             Math.sin(angleDegrees * Math.PI / 180) / speed;
-        const amplitude = Math.abs(x) < 1e-8 ? 1 :
-            shape === 'round' ? 2 * IdealAperture.besselJ1(x) / x : Math.sin(x) / x;
+        let amplitude;
+        if (shape === 'round') {
+            amplitude = Math.abs(x) < 1e-8 ? 1 : 2 * IdealAperture.besselJ1(x) / x;
+        } else {
+            const plane = planeDegrees * Math.PI / 180;
+            amplitude = IdealAperture.sinc(x * Math.cos(plane)) * IdealAperture.sinc(x * Math.sin(plane));
+        }
         return amplitude === 0 ? -Infinity : 20 * Math.log10(Math.abs(amplitude));
     }
 }
 
-function drawDirectivity(canvas, data, title) {
+function drawDirectivity(canvas, data, title, planeDegrees = 0) {
     const ctx = canvas.getContext('2d');
     const width = canvas.width;
     const height = canvas.height;
@@ -56,7 +66,7 @@ function drawDirectivity(canvas, data, title) {
         const frequency = frequencyAt(1 - y / (plotHeight - 1));
         for (let x = 0; x < plotWidth; x++) {
             const angle = -90 + 180 * x / (plotWidth - 1);
-            const db = IdealAperture.levelDb(frequency, angle, aperture, data.params.c, shape);
+            const db = IdealAperture.levelDb(frequency, angle, aperture, data.params.c, shape, planeDegrees);
             const intensity = Math.max(0, Math.min(1, (db + 40) / 40));
             const offset = (y * plotWidth + x) * 4;
             image.data[offset] = Math.round(14 + 151 * intensity);
@@ -74,8 +84,12 @@ function drawDirectivity(canvas, data, title) {
     ctx.fillText(title, left, 22);
     ctx.font = '12px Arial';
     ctx.textAlign = 'center';
-    for (const angle of [-90, -45, 0, 45, 90]) {
+    for (let angle = -90; angle <= 90; angle += 15) {
         const x = left + (angle + 90) / 180 * plotWidth;
+        ctx.beginPath();
+        ctx.moveTo(x, top + plotHeight);
+        ctx.lineTo(x, top + plotHeight + 5);
+        ctx.stroke();
         ctx.fillText(`${angle}°`, x, top + plotHeight + 18);
     }
     ctx.fillText(tr('Angle hors axe', 'Off-axis angle'), left + plotWidth / 2, height - 14);
