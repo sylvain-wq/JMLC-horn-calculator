@@ -332,6 +332,8 @@ class DirectionalHornGeometry extends DualHornGeometry {
     }
 }
 
+class FlangeHoleError extends RangeError {}
+
 class MountingFlange {
     static boltPatterns = {
         bc2: { count: 2, circle: 76, clearance: 6.6 },
@@ -401,7 +403,7 @@ class MountingFlange {
         if (boltPattern) {
             const diameter = boltPattern.diameter;
             if (!Number.isFinite(diameter) || diameter <= 0) {
-                throw new RangeError('Dimensions ou rotation des trous invalides.');
+                throw new FlangeHoleError('Dimensions ou rotation des trous invalides.');
             }
             const radius = diameter / 2;
             let holes;
@@ -416,7 +418,7 @@ class MountingFlange {
                     !(corners ? ['positive', 'negative'] : ['horizontal', 'vertical']).includes(pair) ||
                     (useX && (!Number.isFinite(offsetX) || offsetX <= 0)) ||
                     (useY && (!Number.isFinite(offsetY) || offsetY <= 0))) {
-                    throw new RangeError('Dimensions ou rotation des trous invalides.');
+                    throw new FlangeHoleError('Dimensions ou rotation des trous invalides.');
                 }
                 if (corners) {
                     const sign = pair === 'negative' ? -1 : 1;
@@ -436,7 +438,7 @@ class MountingFlange {
                     Math.hypot(Math.max(Math.abs(hole.z) - maxBoreHorizontal, 0),
                         Math.max(Math.abs(hole.y) - maxBoreVertical, 0)) <= radius ||
                     holes.slice(i + 1).some(other => Math.hypot(hole.z - other.z, hole.y - other.y) <= diameter))) {
-                    throw new RangeError('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge.');
+                    throw new FlangeHoleError('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge.');
                 }
             } else {
                 const preset = boltPattern.name === 'custom' ? boltPattern : MountingFlange.boltPatterns[boltPattern.name];
@@ -444,12 +446,12 @@ class MountingFlange {
                 if (!preset || !Number.isFinite(preset.circle) || preset.circle <= 0 ||
                     !Number.isInteger(preset.count) || preset.count < 1 || preset.count > 100 ||
                     !Number.isFinite(rotation) || rotation < 0 || rotation > 90) {
-                    throw new RangeError('Dimensions ou rotation des trous invalides.');
+                    throw new FlangeHoleError('Dimensions ou rotation des trous invalides.');
                 }
                 const circleRadius = preset.circle / 2;
                 if (circleRadius - radius <= maxBoreRadius ||
                     (preset.count > 1 && 2 * circleRadius * Math.sin(Math.PI / preset.count) <= diameter)) {
-                    throw new RangeError('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge.');
+                    throw new FlangeHoleError('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge.');
                 }
                 holes = Array.from({ length: preset.count }, (_, i) => {
                     const angle = rotation * Math.PI / 180 + 2 * Math.PI * i / preset.count;
@@ -460,7 +462,7 @@ class MountingFlange {
                 const inside = shape === 'round'
                     ? Math.hypot(hole.y, hole.z) + radius < width / 2
                     : Math.abs(hole.y) + radius < height / 2 && Math.abs(hole.z) + radius < width / 2;
-                if (!inside) throw new RangeError(['axes', 'corners'].includes(boltPattern.name)
+                if (!inside) throw new FlangeHoleError(['axes', 'corners'].includes(boltPattern.name)
                     ? 'Les trous dépassent de la flange : augmentez ses dimensions ou réduisez les décalages.'
                     : 'Les trous dépassent de la flange : augmentez ses dimensions ou changez la rotation.');
                 this.holes.push(hole);

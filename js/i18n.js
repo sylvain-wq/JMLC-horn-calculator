@@ -203,6 +203,7 @@ const dynamicTranslations = [
     [/points prêts à exporter/g, 'points ready to export'],
     [/Calcul réussi!/g, 'Calculation successful!'],
     [/Mise à jour du profil…/g, 'Updating profile…'],
+    [/Aperçu sans trous ; export STEP désactivé\./g, 'Preview without holes; STEP export disabled.'],
     [/Erreur de calcul:/g, 'Calculation error:'],
     [/Erreur d'export/g, 'Export error'],
     [/Erreur de copie/g, 'Copy error'],

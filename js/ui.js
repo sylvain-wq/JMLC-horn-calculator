@@ -43,7 +43,7 @@ function updateStepExportControls() {
     const field = document.getElementById('wall_thickness');
     const button = document.getElementById('export_step_btn');
     button.disabled = !field.validity.valid || !Number.isFinite(field.valueAsNumber) ||
-        field.valueAsNumber <= 0 || !hornData || calculationPending || stepExportBusy;
+        field.valueAsNumber <= 0 || !hornData || !!hornData.flangeHoleError || calculationPending || stepExportBusy;
 }
 
 function updateExportControls() {
@@ -287,12 +287,21 @@ function showStatus(message, type = 'success') {
     statusSource = message;
     el.textContent = localizeMessage(message);
     el.className = `status-message ${type}`;
+    updateViewerError(type === 'error' ? message : '');
     
     if (type !== 'error') {
         statusTimer = setTimeout(() => {
             el.className = 'status-message';
         }, 5000);
     }
+}
+
+function updateViewerError(message = '') {
+    const viewerError = document.getElementById('viewer_error');
+    const text = hornData?.flangeHoleError
+        ? `⚠️ ${hornData.flangeHoleError} Aperçu sans trous ; export STEP désactivé.` : message;
+    viewerError.hidden = !text;
+    viewerError.textContent = localizeMessage(text);
 }
 
 /**
@@ -497,8 +506,15 @@ function calculateHorn() {
                         count: document.getElementById('bolt_count').valueAsNumber
                     } : {})
                 };
-                hornData.flange = new MountingFlange(params.throatShape, width, height, value('flange_thickness'),
-                    hornData.referencePoints, hornData.geometry, bolts);
+                try {
+                    hornData.flange = new MountingFlange(params.throatShape, width, height, value('flange_thickness'),
+                        hornData.referencePoints, hornData.geometry, bolts);
+                } catch (error) {
+                    if (!(error instanceof FlangeHoleError)) throw error;
+                    hornData.flange = new MountingFlange(params.throatShape, width, height, value('flange_thickness'),
+                        hornData.referencePoints, hornData.geometry);
+                    hornData.flangeHoleError = error.message;
+                }
             }
             hornData.exportCalculator = createSectionCalculator(document.getElementById('export_angle').valueAsNumber);
             if (params.closeRoll && !calculator.roll) {
@@ -511,7 +527,11 @@ function calculateHorn() {
             displayResults();
             drawProfile3d();
             drawProfile();
-            showStatus(`✅ ${result.message}`, 'success');
+            if (hornData.flangeHoleError) {
+                showStatus(`⚠️ ${hornData.flangeHoleError} Aperçu sans trous ; export STEP désactivé.`, 'error');
+            } else {
+                showStatus(`✅ ${result.message}`, 'success');
+            }
             
             setExportMaximum();
         } else {
@@ -911,6 +931,36 @@ function drawFlangeLink(ctx, startX, startY, width, height) {
     ctx.restore();
 }
 
+function drawThroatDimension(ctx, point, params, units, scale, profileLeft, minX, centerY) {
+    const size = units.fromMm(2 * Math.abs(point.y)).toFixed(currentUnit === 'in' ? 4 : 2);
+    const label = params.throatShape === 'round'
+        ? tr('Diamètre de gorge', 'Throat diameter')
+        : tr(`Gorge (coupe ${params.sectionAngle}°)`, `Throat (${params.sectionAngle}° section)`);
+    const text = `${label} : ${size} ${units.label}`;
+    const x = profileLeft + (point.x - minX) * scale;
+    const y = centerY - Math.abs(point.y) * scale;
+    ctx.save();
+    ctx.font = 'bold 14px Arial';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const textWidth = ctx.measureText(text).width;
+    ctx.fillStyle = '#0c0e0d';
+    ctx.fillRect(10, 25, textWidth + 10, 22);
+    ctx.fillStyle = '#eeeeeb';
+    ctx.fillText(text, 15, 36);
+    ctx.strokeStyle = '#eeeeeb';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(15 + textWidth / 2, 48);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
+    return text;
+}
+
 function drawProfile() {
     if (!hornData) return;
     drawFlangeRear();
@@ -1162,7 +1212,8 @@ function drawProfile() {
         const outer = flange.section(hornData.params.sectionAngle * Math.PI / 180).outer;
         drawFlangeLink(ctx, profileLeft + (flange.x - minX) * scale, centerY + outer * scale, width, height);
     }
-    canvas.setAttribute('aria-label', `${tr('Profil 2D', '2D profile')} : ${lengthText}, ${widthText}`);
+    const throatText = drawThroatDimension(ctx, points[0], hornData.params, units, scale, profileLeft, minX, centerY);
+    canvas.setAttribute('aria-label', `${tr('Profil 2D', '2D profile')} : ${lengthText}, ${widthText}, ${throatText}`);
 }
 
 function clearResults() {
@@ -1285,6 +1336,7 @@ function refreshLanguage() {
     }
     updateExportControls();
     document.getElementById('status_message').textContent = localizeMessage(statusSource);
+    if (!document.getElementById('viewer_error').hidden) updateViewerError(statusSource);
     document.getElementById('step_export_status').textContent = localizeMessage(stepStatusSource);
 }
 

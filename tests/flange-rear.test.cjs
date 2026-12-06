@@ -79,3 +79,22 @@ test('rear view preserves rectangular proportions and clears when no flange exis
     assert.equal(view.panel.hidden, true);
     assert.deepEqual(view.calls, [['clearRect', 0, 0, 280, 280]]);
 });
+
+test('throat annotation shows the projected size at the driver-side point in selected units', () => {
+    const view = createView();
+    for (const name of ['fillRect', 'fillText', 'measureText']) {
+        view.drawing[name] = (...args) => {
+            view.calls.push([name, ...args]);
+            if (name === 'measureText') return { width: 120 };
+        };
+    }
+    view.context.drawing = view.drawing;
+    view.context.units = { fromMm: value => value, label: 'mm' };
+    vm.runInContext("tr = (fr, en) => fr; drawThroatDimension(drawing, {x: -10, y: 25.4}, {throatShape: 'round'}, units, 2, 200, -10, 240)", view.context);
+    assert.ok(view.calls.some(call => call[0] === 'fillText' && call[1] === 'Diamètre de gorge : 50.80 mm'));
+    assert.ok(view.calls.some(call => call[0] === 'lineTo' && call[1] === 200 && Math.abs(call[2] - 189.2) < 1e-9));
+    view.calls.length = 0;
+    view.context.units = { fromMm: value => value / 25.4, label: 'in' };
+    vm.runInContext("currentUnit = 'in'; tr = (fr, en) => en; drawThroatDimension(drawing, {x: 0, y: 12.7}, {throatShape: 'rectangle', sectionAngle: 90}, units, 1, 200, 0, 240)", view.context);
+    assert.ok(view.calls.some(call => call[0] === 'fillText' && call[1] === 'Throat (90° section) : 1.0000 in'));
+});

@@ -124,6 +124,34 @@ test('STEP button remains visible and requires a valid positive wall thickness',
     }
 });
 
+test('invalid flange holes disable and block STEP export until corrected', async () => {
+    const ui = createInterface();
+    vm.runInContext("hornData.flangeHoleError = 'invalid holes'; updateStepExportControls()", ui.context);
+    assert.equal(ui.element('export_step_btn').disabled, true);
+    await ui.context.exportStep();
+    assert.equal(ui.builds.length, 0);
+    assert.match(ui.element('step_export_status').textContent, /valid profile/);
+    vm.runInContext('delete hornData.flangeHoleError; updateStepExportControls()', ui.context);
+    assert.equal(ui.element('export_step_btn').disabled, false);
+});
+
+test('viewer displays errors and clears them after a valid calculation', () => {
+    const ui = createInterface();
+    ui.context.showStatus('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge. Aperçu sans trous ; export STEP désactivé.', 'error');
+    assert.equal(ui.element('viewer_error').hidden, false);
+    assert.match(ui.element('viewer_error').textContent, /Preview without holes; STEP export disabled/);
+    ui.context.showStatus('OK', 'success');
+    assert.equal(ui.element('viewer_error').hidden, true);
+});
+
+test('viewer keeps the hole warning when an unrelated success is reported', () => {
+    const ui = createInterface();
+    vm.runInContext("hornData.flangeHoleError = 'Dimensions ou rotation des trous invalides.'", ui.context);
+    ui.context.showStatus('Export complete', 'success');
+    assert.equal(ui.element('viewer_error').hidden, false);
+    assert.match(ui.element('viewer_error').textContent, /Preview without holes; STEP export disabled/);
+});
+
 for (const change of ['wall_thickness', 'config_form', 'resetForm', 'clearResults']) {
     test(`STEP generation discards the old model after ${change}`, async () => {
         const ui = createInterface();

@@ -759,6 +759,10 @@ button:disabled {
     color: #ffbeb5;
 }
 
+#viewer_error[hidden] {
+    display: none;
+}
+
 .export-info {
     margin-top: 10px;
 }
