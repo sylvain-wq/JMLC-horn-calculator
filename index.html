@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JMLC - Calculatrice de horn acoustique</title>
     <script src="js/vendor/chart.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=directivity1">
+    <link rel="stylesheet" href="css/style.css?v=directivity2">
 </head>
 <body>
     <div class="container">
@@ -159,11 +159,12 @@
                         Ouverture uniformément excitée, supposée plane et rayonnant dans un écran infini.
                         Le profil, le rouleau, les réflexions et la chambre ne sont pas modélisés.
                     </div>
-                    <p class="directivity-help">L’ouverture équivalente utilise la plus grande largeur du profil avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Les deux plans sont identiques pour les formes ronde et carrée proposées.</p>
+                    <p class="directivity-help">L’ouverture équivalente utilise la plus grande largeur du profil avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Les plans horizontal et vertical sont identiques pour les formes proposées ; le plan diagonal est identique pour la forme ronde, mais peut différer pour la forme carrée.</p>
                     <p id="directivity_aperture" class="directivity-help"></p>
                     <p class="directivity-help">Fréquence en échelle logarithmique ; angle de −90° à +90°. Les valeurs sous −40 dB sont limitées à −40 dB sur la carte.</p>
                     <div class="directivity-map"><canvas id="directivity_horizontal" width="640" height="305" role="img"></canvas></div>
                     <div class="directivity-map"><canvas id="directivity_vertical" width="640" height="305" role="img"></canvas></div>
+                    <div class="directivity-map"><canvas id="directivity_diagonal" width="640" height="305" role="img"></canvas></div>
                     <div class="directivity-legend"><span>−40 dB</span><span class="directivity-gradient"></span><span>0 dB</span></div>
                 </div>
 
@@ -206,9 +207,9 @@
     
     <script src="js/calculator.js"></script>
     <script src="js/profile3d.js"></script>
-    <script src="js/directivity.js"></script>
-    <script src="js/i18n.js?v=directivity1"></script>
-    <script src="js/ui.js?v=directivity1"></script>
+    <script src="js/directivity.js?v=directivity2"></script>
+    <script src="js/i18n.js?v=directivity2"></script>
+    <script src="js/ui.js?v=directivity2"></script>
     <script src="js/export.js"></script>
 </body>
 </html>

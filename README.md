@@ -25,7 +25,7 @@ Application web interactive pour concevoir et visualiser des profils de horns ac
 2. **Profil 2D** : Profil symétrique avec cotes hors tout selon X et Y (sans épaisseur de paroi)
 3. **Vue 3D** : Surface du horn, orientable à la souris ou au clavier, avec zoom à la molette
 4. **Données** : Tableau complet avec recherche des points calculés
-5. **Directivité** : Cartes horizontale et verticale idéalisées, de la fréquence de coupure à 20 kHz, normalisées à 0 dB sur l'axe.
+5. **Directivité** : Cartes horizontale, verticale et diagonale à 45° idéalisées, de la fréquence de coupure à 20 kHz, normalisées à 0 dB sur l'axe.
 
 ### 💾 Export Multiples
 - **Texte (.txt)** : Format lisible avec tous les détails
@@ -68,7 +68,7 @@ Le nombre de points exportés est réglable avec un curseur ou un champ numériq
 
 Le sélecteur d'unités convertit les longueurs, les surfaces et les exports texte/CSV ; les calculs restent internes en millimètres. La vitesse du son reste exprimée en m/s. La vue 3D est une surface théorique simplifiée, sans épaisseur de paroi ni validation de fabrication.
 
-Les cartes de directivité supposent une ouverture plane uniformément excitée dans un écran infini, en champ lointain : ouverture circulaire pour un horn rond et carrée pour un horn carré. La largeur équivalente est la largeur maximale du profil XY avant rouleau, et ne représente pas nécessairement la bouche physique. Les plans horizontal et vertical sont identiques avec ces formes symétriques. Les cartes montrent les niveaux relatifs à l'axe entre −90° et +90° ; les valeurs inférieures à −40 dB sont écrêtées visuellement. La fréquence est logarithmique, de la fréquence de coupure à 20 kHz (une seule fréquence à 20 kHz). Le modèle ne simule ni la chambre, ni les réflexions, ni la géométrie acoustique réelle du profil ou du rouleau ; il ne prédit pas le gain absolu ou le renforcement acoustique réel.
+Les cartes de directivité supposent une ouverture plane uniformément excitée dans un écran infini, en champ lointain : ouverture circulaire pour un horn rond et carrée pour un horn carré. La largeur équivalente est la largeur maximale du profil XY avant rouleau, et ne représente pas nécessairement la bouche physique. Les plans horizontal et vertical sont identiques avec ces formes symétriques. Le plan diagonal est une coupe à 45° entre les deux : il est identique pour une ouverture ronde, mais peut différer pour une ouverture carrée. Les cartes montrent les niveaux relatifs à l'axe entre −90° et +90°, avec des graduations de 15° ; les valeurs inférieures à −40 dB sont écrêtées visuellement. La fréquence est logarithmique, de la fréquence de coupure à 20 kHz (une seule fréquence à 20 kHz). Le modèle ne simule ni la chambre, ni les réflexions, ni la géométrie acoustique réelle du profil ou du rouleau ; il ne prédit pas le gain absolu ou le renforcement acoustique réel.
 
 L'angle de gorge est le demi-angle entre l'axe et une paroi. En mode automatique, il est calculé comme dans le tableur. En mode personnalisé, le facteur T est recalculé et le type d'expansion sélectionné n'est plus imposé ; le facteur obtenu peut dépasser 1. Le profil commence au rayon de gorge indiqué, avec une tangente à l'angle choisi. À 0°, le rayon initial est infini (front plan). Cette adaptation est une extension théorique, non validée acoustiquement ni pour la fabrication.
 En mode personnalisé ou avec rouleau, les coordonnées du tableau, du rapport et des exports texte/CSV sont affichées avec neuf décimales pour conserver les petits segments, y compris en pouces.
