@@ -251,8 +251,8 @@ function calculateHorn() {
             showStatus(`⚠️ La longueur de référence doit être entre ${bounds(0.01, 20000)}`, 'error');
             return;
         }
-        if (!Number.isFinite(turnAngleDegrees) || turnAngleDegrees < 90 || turnAngleDegrees > 360) {
-            showStatus('⚠️ L’angle de repli doit être entre 90 et 360°', 'error');
+        if (!Number.isFinite(turnAngleDegrees) ||         turnAngleDegrees < 45 || turnAngleDegrees > 360) {
+            showStatus('⚠️ L’angle de repli doit être entre 45 et 360°', 'error');
             return;
         }
         if (params.sectionPlane === 'custom' &&

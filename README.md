@@ -19,7 +19,7 @@ Application web interactive pour concevoir et visualiser des profils de horns ac
   - Rectangle : expansions horizontale et verticale indépendantes (25 à 300 %)
   - Iwata : ratio hauteur/largeur (20 à 200 %, 60 % par défaut)
   - Coupe affichée en 2D et coupe exportée : angles indépendants réglables de 0° à 90°
-  - Angle de repli (90° à 360°, mesuré depuis la tangente initiale)
+  - Angle de repli (45° à 360°, mesuré depuis la tangente initiale)
   - Fermeture facultative du repli en rouleau
   - Longueur de référence calculée automatiquement selon la fréquence pour déterminer le pas de calcul
 

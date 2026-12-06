@@ -100,7 +100,7 @@ const dynamicTranslations = [
     [/Progression directionnelle invalide\./g, 'Invalid directional progression.'],
     [/Impossible de raccorder les profils selon leur angle de repli\./g, 'Unable to join the profiles by their fold angle.'],
     [/La longueur de référence doit être entre/g, 'Reference length must be between'],
-    [/L’angle de repli doit être entre 90 et 360°/g, 'Fold angle must be between 90 and 360°'],
+    [/L’angle de repli doit être entre 45 et 360°/g, 'Fold angle must be between 45 and 360°'],
     [/Le demi-angle de gorge doit être entre 0 et 20°/g, 'Throat half-angle must be between 0 and 20°'],
     [/Cette combinaison de paramètres ne permet pas de calculer le profil\. Essayez de réduire le diamètre de gorge ou la fréquence\./g, 'These parameters cannot produce a profile. Try reducing the throat diameter or frequency.'],
     [/Le profil dépasse les limites numériques du calcul\. Réduisez la longueur ou modifiez les autres paramètres\./g, 'The profile exceeds numerical limits. Reduce the length or change the other parameters.'],
