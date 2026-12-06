@@ -91,6 +91,7 @@ function getHornParams() {
         sectionPlane: document.getElementById('section_plane').value,
         sectionAngle: document.getElementById('section_angle').valueAsNumber,
         L_max: units.toMm(parseFloat(document.getElementById('max_length').value)),
+        planarThroat: document.getElementById('flange_enabled').checked,
         turnAngleDegrees: parseFloat(document.getElementById('turn_angle').value),
         closeRoll: document.querySelector('input[name="close_roll"]:checked').value === 'yes',
         throatAngleDegrees: document.getElementById('throat_angle_mode').value === 'manual'
@@ -132,6 +133,20 @@ function updateMouthShapeSettings() {
     }
     closeRoll.disabled = rectangularThroat;
     document.getElementById('roll_dual_notice').hidden = !rectangularThroat;
+    updateFlangeSettings();
+}
+
+function updateFlangeSettings() {
+    const enabled = document.getElementById('flange_enabled').checked;
+    const rectangular = document.querySelector('input[name="throat_shape"]:checked').value === 'rectangle';
+    document.getElementById('flange_settings').hidden = !enabled;
+    document.getElementById('flange_export_warning').hidden = !enabled;
+    document.getElementById('flange_round_settings').hidden = rectangular;
+    document.getElementById('flange_rect_settings').hidden = !rectangular;
+    document.getElementById('flange_diameter').disabled = !enabled || rectangular;
+    document.getElementById('flange_width').disabled = !enabled || !rectangular;
+    document.getElementById('flange_height').disabled = !enabled || !rectangular;
+    document.getElementById('flange_thickness').disabled = !enabled;
 }
 
 function updateShapeWarning() {
@@ -154,7 +169,9 @@ function changeLengthUnit(unit) {
     const oldUnits = HornCalculator.units(currentUnit);
     const newUnits = HornCalculator.units(unit);
     for (const [id, min, max] of [['diameter_throat', 0.01, 500], ['width_throat', 0.01, 500],
-        ['height_throat', 0.01, 500], ['max_length', 0.01, 20000]]) {
+        ['height_throat', 0.01, 500], ['max_length', 0.01, 20000],
+        ['flange_diameter', 0.01, 20000], ['flange_width', 0.01, 20000],
+        ['flange_height', 0.01, 20000], ['flange_thickness', 0.01, 20000]]) {
         const field = document.getElementById(id);
         const value = field.value === '' ? null : oldUnits.toMm(Number(field.value));
         field.min = newUnits.fromMm(min);
@@ -277,6 +294,18 @@ function calculateHorn() {
                 '⚠️ Check the mouth proportions and their limits.'), 'error');
             return;
         }
+        if (document.getElementById('flange_enabled').checked) {
+            const flangeFields = params.throatShape === 'round'
+                ? ['flange_diameter', 'flange_thickness']
+                : ['flange_width', 'flange_height', 'flange_thickness'];
+            if (flangeFields.some(id => {
+                const field = document.getElementById(id);
+                return field.value === '' || !field.validity.valid || !Number.isFinite(field.valueAsNumber);
+            })) {
+                showStatus(tr('⚠️ Vérifiez les dimensions de la flange.', '⚠️ Check the flange dimensions.'), 'error');
+                return;
+            }
+        }
 
         // Créer le calculateur
         const axes = HornCalculator.axisParameters(params).map(axis => new HornCalculator(axis));
@@ -365,6 +394,19 @@ function calculateHorn() {
                 calculator.metadata.maxY = projected.reduce((max, point) => Math.max(max, point.y), -Infinity);
                 updateShapeWarning();
             }
+            if (document.getElementById('flange_enabled').checked) {
+                const rectangular = params.throatShape === 'rectangle';
+                const value = id => units.toMm(document.getElementById(id).valueAsNumber);
+                const width = value(rectangular ? 'flange_width' : 'flange_diameter');
+                const height = rectangular ? value('flange_height') : width;
+                if (width <= (rectangular ? params.throatWidth : params.d_throat) ||
+                    height <= (rectangular ? params.throatHeight : params.d_throat)) {
+                    throw new RangeError(tr('La flange doit être plus grande que la gorge.',
+                        'The flange must be larger than the throat.'));
+                }
+                hornData.flange = new MountingFlange(params.throatShape, width, height, value('flange_thickness'),
+                    hornData.referencePoints, hornData.geometry);
+            }
             hornData.exportCalculator = createSectionCalculator(document.getElementById('export_angle').valueAsNumber);
             if (params.closeRoll && !calculator.roll) {
                 rollWarning.textContent = tr('⚠️ Impossible de fermer l’extrémité sans intersection avec ces paramètres : le profil reste ouvert.',
@@ -396,7 +438,7 @@ function calculateHorn() {
 function drawProfile3d() {
     const points = hornData.referencePoints || hornData.points;
     const roll = hornData.geometry ? hornData.referenceRoll : hornData.calculator.roll;
-    profile3d.setProfile(points, hornData.params.F, roll ? roll.points : [], hornData.geometry);
+    profile3d.setProfile(points, hornData.params.F, roll ? roll.points : [], hornData.geometry, hornData.flange);
     profile3d.requestDraw();
 }
 
@@ -478,6 +520,7 @@ function displayResults() {
     const units = HornCalculator.units(currentUnit);
     const length = (value, digits = 1) => units.fromMm(value).toFixed(currentUnit === 'in' ? Math.max(digits, 4) : digits);
     const area = value => units.areaFromMm(value).toFixed(currentUnit === 'in' ? 4 : 0);
+    const bounds = viewBounds();
 
     // Tableau des paramètres
     const paramsHTML = `
@@ -490,8 +533,8 @@ function displayResults() {
         ${hornData.calculator.roll ? `<tr><td>${tr('Rouleau', 'Roll')}</td><td>${tr('Fermé', 'Closed')}</td></tr>` : ''}
         <tr><td>${tr("Pas d'itération", 'Iteration step')}</td><td>${length(metadata.delta_z, currentUnit === 'in' ? 6 : 4)} ${units.label}</td></tr>
         <tr><td>${tr('Distance calculée (Z)', 'Calculated distance (Z)')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => length(axis.maxLength)).join(' / ')} ${units.label}</td></tr>
-        <tr><td>${tr('Dimension hors tout (Y)', 'Overall size (Y)')}</td><td>${length(2 * Math.max(Math.abs(metadata.minY), Math.abs(metadata.maxY)))} ${units.label}</td></tr>
-        <tr><td>${tr('Longueur hors tout (X)', 'Overall length (X)')}</td><td>${length(metadata.maxX - metadata.minX)} ${units.label}</td></tr>
+        <tr><td>${tr('Dimension hors tout (Y)', 'Overall size (Y)')}</td><td>${length(2 * bounds.maxAbsY)} ${units.label}</td></tr>
+        <tr><td>${tr('Longueur hors tout (X)', 'Overall length (X)')}</td><td>${length(bounds.maxX - bounds.minX)} ${units.label}</td></tr>
         <tr><td>${tr('Surface min', 'Minimum area')}</td><td>${area(metadata.minSurface)} ${units.areaLabel}</td></tr>
         <tr><td>${tr('Surface max', 'Maximum area')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => area(axis.maxSurface)).join(' / ')} ${units.areaLabel}</td></tr>
         <tr><td>${tr('Nombre de points', 'Number of points')}</td><td>${metadata.pointCount}</td></tr>
@@ -686,6 +729,17 @@ function updateChart() {
 /**
  * Dessine le profil 2D de la corne
  */
+function viewBounds() {
+    const { minX, maxX, minY, maxY } = hornData.metadata;
+    const flange = hornData.flange;
+    const angle = hornData.params.sectionAngle * Math.PI / 180;
+    return {
+        minX: flange ? Math.min(minX, flange.x) : minX,
+        maxX: flange ? Math.max(maxX, flange.x + flange.thickness) : maxX,
+        maxAbsY: Math.max(Math.abs(minY), Math.abs(maxY), flange ? flange.section(angle).outer : 0)
+    };
+}
+
 function drawProfile() {
     if (!hornData) return;
 
@@ -693,6 +747,9 @@ function drawProfile() {
     const ctx = canvas.getContext('2d');
     const points = hornData.calculator.roll
         ? hornData.points.concat(hornData.calculator.roll.points) : hornData.points;
+    const hornPoints = hornData.flange
+        ? hornData.flange.hornSection(hornData.points).concat(hornData.calculator.roll ? hornData.calculator.roll.points : [])
+        : points;
 
     // Dimensions du canvas
     const width = canvas.width;
@@ -703,8 +760,7 @@ function drawProfile() {
     const bottom = height - 58;
 
     // Calculer les min/max pour l'échelle
-    const { minX, maxX, minY, maxY } = hornData.metadata;
-    const maxAbsY = Math.max(Math.abs(minY), Math.abs(maxY));
+    const { minX, maxX, maxAbsY } = viewBounds();
     const overallLength = maxX - minX;
     const overallWidth = 2 * maxAbsY;
 
@@ -751,7 +807,7 @@ function drawProfile() {
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     
-    points.forEach((point, idx) => {
+    hornPoints.forEach((point, idx) => {
         const x = profileLeft + (point.x - minX) * scale;
         const y = centerY - point.y * scale;
         
@@ -768,7 +824,7 @@ function drawProfile() {
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     
-    points.forEach((point, idx) => {
+    hornPoints.forEach((point, idx) => {
         const x = profileLeft + (point.x - minX) * scale;
         const y = centerY + point.y * scale;
         
@@ -797,8 +853,31 @@ function drawProfile() {
     ctx.closePath();
     ctx.fill();
 
+    if (hornData.flange) {
+        const flange = hornData.flange;
+        const section = flange.section(hornData.params.sectionAngle * Math.PI / 180);
+        const inner = flange.profileSection(hornData.points);
+        const back = profileLeft + (flange.x - minX) * scale;
+        const front = profileLeft + (flange.x + flange.thickness - minX) * scale;
+        ctx.fillStyle = 'rgba(243, 212, 139, 0.3)';
+        ctx.strokeStyle = '#f3d48b';
+        ctx.lineWidth = 1.5;
+        for (const sign of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(back, centerY + sign * inner[0].y * scale);
+            ctx.lineTo(back, centerY + sign * section.outer * scale);
+            ctx.lineTo(front, centerY + sign * section.outer * scale);
+            for (let i = inner.length - 1; i >= 0; i--) {
+                ctx.lineTo(profileLeft + (inner[i].x - minX) * scale, centerY + sign * inner[i].y * scale);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+    }
+
     // Dessiner la gorge (cercle de départ)
-    if (points.length > 0) {
+    if (points.length > 0 && !hornData.flange) {
         const firstPoint = points[0];
         const throatRadius = Math.abs(firstPoint.y);
         ctx.fillStyle = 'rgba(243, 212, 139, 0.15)';
@@ -904,6 +983,10 @@ function resetForm() {
     document.getElementById('diameter_throat').value = units.fromMm(50.8);
     document.getElementById('width_throat').value = units.fromMm(50.8);
     document.getElementById('height_throat').value = units.fromMm(25.4);
+    document.getElementById('flange_diameter').value = units.fromMm(100);
+    document.getElementById('flange_width').value = units.fromMm(100);
+    document.getElementById('flange_height').value = units.fromMm(75);
+    document.getElementById('flange_thickness').value = units.fromMm(10);
     document.getElementById('horn_type').value = '1';
     document.getElementById('throat_angle_mode').value = 'auto';
     document.getElementById('throat_angle').value = 0;
@@ -981,6 +1064,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('reset_3d').addEventListener('click', () => profile3d.resetView());
     document.getElementById('throat_angle_mode').addEventListener('input', updateThroatAngleMode);
+    document.getElementById('flange_enabled').addEventListener('input', updateFlangeSettings);
     document.getElementById('section_plane').addEventListener('input', () => {
         updateSectionAngleFromPlane();
         updateViewSection();
