@@ -40,3 +40,37 @@ test('axis holes cannot overlap each other even around a small throat', () => {
     assert.throws(() => new MountingFlange('rectangle', 100, 80, 5, tiny, null,
         { name: 'axes', offsetX: 3.1, offsetY: 3.1, diameter: 6 }), /chevauchent/);
 });
+
+const layout = (name, count, pair, offsetX = 32, offsetY = 20) =>
+    new MountingFlange('rectangle', 100, 80, 10, points, geometry,
+        { name, count, pair, offsetX, offsetY, diameter: 6 });
+const coordinates = flange => Array.from(flange.holes, hole => [hole.z, hole.y]);
+
+test('two axis holes use only the selected horizontal or vertical offset', () => {
+    assert.deepEqual(coordinates(layout('axes', 2, 'horizontal', 32, NaN)), [[32, 0], [-32, 0]]);
+    assert.deepEqual(coordinates(layout('axes', 2, 'vertical', NaN, 20)), [[0, 20], [0, -20]]);
+});
+
+test('corner holes use four corners or the selected diagonal', () => {
+    assert.deepEqual(coordinates(layout('corners', 4, 'positive')), [
+        [32, 20], [-32, 20], [-32, -20], [32, -20]
+    ]);
+    assert.deepEqual(coordinates(layout('corners', 2, 'positive')), [[32, 20], [-32, -20]]);
+    assert.deepEqual(coordinates(layout('corners', 2, 'negative')), [[-32, 20], [32, -20]]);
+    assert.deepEqual(Array.from(layout('corners', 4, 'positive').projectedHoles(Math.PI / 2),
+        pair => Array.from(pair, value => Math.round(value))), [[17, 23], [17, 23], [-23, -17], [-23, -17]]);
+});
+
+test('corner clearance uses distance to the bore envelope and checks every hole pair', () => {
+    assert.equal(layout('corners', 4, 'positive', 27.2, 17.2).holes.length, 4);
+    assert.throws(() => layout('corners', 4, 'positive', 27, 17), /touchent/);
+    assert.throws(() => layout('corners', 4, 'positive', 32, 3), /chevauchent/);
+    assert.equal(layout('corners', 2, 'positive', 32, 3).holes.length, 2);
+    assert.throws(() => layout('corners', 4, 'positive', 47, 20), /dépassent/);
+    assert.throws(() => layout('corners', 2, 'negative', 32, 37), /dépassent/);
+    for (const [name, count, pair] of [
+        ['axes', 3, 'horizontal'], ['corners', 0, 'positive'],
+        ['axes', 2, 'positive'], ['corners', 2, 'horizontal']
+    ]) assert.throws(() => layout(name, count, pair), /invalides/);
+    assert.throws(() => layout('corners', 2, 'positive', NaN, 20), /invalides/);
+});

@@ -115,7 +115,8 @@
                                 <label for="bolt_rect_pattern">Perçage de fixation</label>
                                 <select id="bolt_rect_pattern" disabled>
                                     <option value="none">Aucun trou</option>
-                                    <option value="axes">Sur mesure</option>
+                                    <option value="axes">Sur les axes</option>
+                                    <option value="corners">Dans les coins</option>
                                 </select>
                             </div>
                             <div id="bolt_settings" hidden>
@@ -132,13 +133,34 @@
                                 </div>
                                 <div id="bolt_axis_settings" hidden>
                                     <div class="form-group">
+                                        <label for="bolt_rect_count">Nombre de trous</label>
+                                        <select id="bolt_rect_count" disabled>
+                                            <option value="2">2</option>
+                                            <option value="4" selected>4</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="bolt_axis_pair_settings" hidden>
+                                        <label for="bolt_axis_pair">Paire de trous</label>
+                                        <select id="bolt_axis_pair" disabled>
+                                            <option value="horizontal">Gauche et droite</option>
+                                            <option value="vertical">Haut et bas</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" id="bolt_corner_pair_settings" hidden>
+                                        <label for="bolt_corner_pair">Paire de trous</label>
+                                        <select id="bolt_corner_pair" disabled>
+                                            <option value="positive">Haut droite et bas gauche</option>
+                                            <option value="negative">Haut gauche et bas droite</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
                                         <label for="bolt_offset_x">Décalage horizontal depuis le centre (±X, <span class="length-unit">mm</span>)</label>
                                         <input type="number" id="bolt_offset_x" min="0.01" max="20000" step="any" value="40" disabled>
                                     </div>
                                     <div class="form-group">
                                         <label for="bolt_offset_y">Décalage vertical depuis le centre (±Y, <span class="length-unit">mm</span>)</label>
                                         <input type="number" id="bolt_offset_y" min="0.01" max="20000" step="any" value="30" disabled>
-                                        <small>Quatre trous : gauche, droite, haut et bas, mesurés depuis le centre de la flange.</small>
+                                        <small>Sur les axes ou dans les coins (±X, ±Y), les décalages sont mesurés depuis le centre de la flange.</small>
                                     </div>
                                 </div>
                                 <div class="form-group">
@@ -404,10 +426,10 @@
         </svg>
     </template>
     <script src="js/calculator.js?v=flange7"></script>
-    <script src="js/profile3d.js?v=boltaxis1"></script>
+    <script src="js/profile3d.js?v=boltcorners1"></script>
     <script src="js/directivity.js?v=bands4"></script>
-    <script src="js/i18n.js?v=boltaxis1"></script>
-    <script src="js/ui.js?v=boltaxis1"></script>
+    <script src="js/i18n.js?v=boltcorners1"></script>
+    <script src="js/ui.js?v=boltcorners1"></script>
     <script src="js/export.js?v=rollmerge1"></script>
     <script src="js/step-export.js?v=bolts1"></script>
     <script src="js/help.js?v=guide1"></script>

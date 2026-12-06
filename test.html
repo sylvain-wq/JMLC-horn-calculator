@@ -1331,28 +1331,33 @@
                     const scale = 1 / Math.max(Math.abs(c), Math.abs(s));
                     return { x: point.x, y: point.y * 0.6 * s * scale, z: point.y * c * scale };
                 } };
-                const axisFlange = new MountingFlange('rectangle', 100, 160, 5, axisPoints, axisGeometry,
-                    { name: 'axes', offsetX: 25, offsetY: 70, diameter: 6.6 });
-                const axisData = { points: axisPoints, referencePoints: axisPoints,
-                    params: { F: Math.PI, throatShape: 'rectangle', mouthShape: 'rectangle' },
-                    geometry: axisGeometry, calculator: { roll: null }, flange: axisFlange };
-                const axisStep = await StepExporter.build(StepExporter.snapshot(axisData, 3));
-                const axisImported = await cad.importSTEP(axisStep.blob);
-                try {
-                    StepExporter.checkSolid(axisImported, oc, cad);
-                    for (const hole of axisFlange.holes) {
-                        const probe = cad.makeCylinder(hole.radius * 0.9, axisFlange.thickness,
-                            [axisFlange.x, hole.y, hole.z], [1, 0, 0]);
-                        const obstruction = axisImported.intersect(probe);
-                        try {
-                            if (cad.measureVolume(obstruction) > 1e-5) throw new Error('Trou axial obstrué');
-                        } finally {
-                            obstruction.delete();
-                            probe.delete();
+                for (const [name, count, pair] of [
+                    ['axes', 4, 'horizontal'], ['axes', 2, 'vertical'],
+                    ['corners', 4, 'positive'], ['corners', 2, 'positive'], ['corners', 2, 'negative']
+                ]) {
+                    const axisFlange = new MountingFlange('rectangle', 100, 160, 5, axisPoints, axisGeometry,
+                        { name, count, pair, offsetX: 25, offsetY: 70, diameter: 6.6 });
+                    const axisData = { points: axisPoints, referencePoints: axisPoints,
+                        params: { F: Math.PI, throatShape: 'rectangle', mouthShape: 'rectangle' },
+                        geometry: axisGeometry, calculator: { roll: null }, flange: axisFlange };
+                    const axisStep = await StepExporter.build(StepExporter.snapshot(axisData, 3));
+                    const axisImported = await cad.importSTEP(axisStep.blob);
+                    try {
+                        StepExporter.checkSolid(axisImported, oc, cad);
+                        for (const hole of axisFlange.holes) {
+                            const probe = cad.makeCylinder(hole.radius * 0.9, axisFlange.thickness,
+                                [axisFlange.x, hole.y, hole.z], [1, 0, 0]);
+                            const obstruction = axisImported.intersect(probe);
+                            try {
+                                if (cad.measureVolume(obstruction) > 1e-5) throw new Error(`Trou ${name} obstrué`);
+                            } finally {
+                                obstruction.delete();
+                                probe.delete();
+                            }
                         }
+                    } finally {
+                        axisImported.delete();
                     }
-                } finally {
-                    axisImported.delete();
                 }
                 for (const [width, height, rotation, valid] of [[100, 75, 0, true], [100, 75, 90, false]]) {
                     let flange;

@@ -1,269 +1,269 @@
-# 🎵 JMLC Horn Calculator - Calculatrice de horn acoustique
+# 🎵 JMLC Horn Calculator - Acoustic Horn Calculator
 
-Application web interactive pour concevoir et visualiser des profils de horns acoustiques exponentiels/hyperboliques.
+An interactive web application for designing and visualizing exponential and hyperbolic acoustic horn profiles.
 
-**Basée sur la calculatrice originale de J.M. Le Cléac'h (1998)**
+**Based on J.M. Le Cléac'h's original calculator (1998)**
 
-## ✨ Fonctionnalités
+## ✨ Features
 
-### 🎛️ Configurateur
-- Ajustement des paramètres acoustiques avec des champs numériques
-- Paramètres :
-  - Unités de longueur : millimètres ou pouces
-  - Vitesse du son (320-360 m/s)
-  - Fréquence de coupure (20-20 000 Hz)
-  - Gorge ronde : diamètre ; gorge rectangulaire : largeur et hauteur (0,01-500 mm)
-  - Type de horn : Hypex | Exponentielle | Hyperbolique
-  - Demi-angle de gorge : automatique ou personnalisé de 0° à 20°
-  - Flange de montage facultative : diamètre extérieur pour une gorge ronde, largeur et hauteur extérieures pour une gorge rectangulaire, et épaisseur
-  - Forme de la sortie : ronde, carrée, rectangulaire ou inspirée Iwata, sélectionnée par icônes
-  - Rectangle : expansions horizontale et verticale indépendantes (25 à 300 %)
-  - Iwata : ratio hauteur/largeur (20 à 200 %, 60 % par défaut)
-  - Coupe affichée en 2D et coupe exportée : angles indépendants réglables de 0° à 90°
-  - Angle de repli (45° à 360°, mesuré depuis la tangente initiale)
-  - Fermeture facultative du repli en rouleau
-  - Longueur de référence calculée automatiquement selon la fréquence pour déterminer le pas de calcul
+### 🎛️ Configurator
+- Adjust acoustic parameters using numeric fields
+- Parameters:
+  - Length units: millimeters or inches
+  - Speed of sound (320–360 m/s)
+  - Cutoff frequency (20–20,000 Hz)
+  - Round throat: diameter; rectangular throat: width and height (0.01–500 mm)
+  - Horn type: Hypex | Exponential | Hyperbolic
+  - Throat half-angle: automatic or custom from 0° to 20°
+  - Optional mounting flange: outer diameter for a round throat, outer width and height for a rectangular throat, and thickness
+  - Mouth shape: round, square, rectangular, or Iwata-inspired, selected using icons
+  - Rectangle: independent horizontal and vertical expansions (25–300%)
+  - Iwata: height-to-width ratio (20–200%, 60% by default)
+  - Displayed 2D section and exported section: independently adjustable angles from 0° to 90°
+  - Fold angle (45° to 360°, measured from the initial tangent)
+  - Optional rolled-edge closure
+  - Reference length calculated automatically from frequency to determine the calculation step
 
-### 📊 Visualiseur Multi-Onglets
-Sur grand écran, le visualiseur dispose d'une colonne élargie et reste visible pendant le défilement du configurateur. Les paramètres calculés sont masqués par défaut : cliquez sur la petite flèche à côté du titre pour les afficher. Son contenu peut défiler séparément. Sur mobile, les deux panneaux restent empilés.
+### 📊 Multi-Tab Viewer
+On large screens, the viewer has a wider column and remains visible while the configurator is scrolled. Calculated parameters are hidden by default: click the small arrow next to the heading to display them. Its contents can be scrolled independently. On mobile devices, the two panels remain stacked.
 
-Le bouton « Aide : comment utiliser le générateur » ouvre un guide en quatre étapes. Les flèches indiquent les commandes concernées ; le guide peut être fermé à tout moment.
+The “Help: how to use the generator” button opens a four-step guide. Arrows point to the relevant controls; the guide can be closed at any time.
 
-1. **Graphique** : Évolution de Y et surface wavefront en fonction de Z
-2. **Vue et création de profil 2D** : Profil symétrique avec cotes selon X et Y, contour extérieur de paroi en orange et exports de coupe XY et CSV. Lorsqu'une flange est activée, sa vue arrière côté moteur montre la gorge et les trous. Le contour représente la coupe du maillage 3D, approximative et sans garantie de validité STEP ; les cotes et exports de coupe restent ceux du profil initial.
-3. **Vue et création d’objet 3D** : Horn orientable à la souris ou au clavier, avec zoom à la molette et épaisseur de paroi extérieure réglable (0 par défaut)
-4. **Données** : Tableau complet avec recherche des points calculés
-5. **Directivité** : Cartes horizontale, verticale et diagonale à 45° idéalisées, de la fréquence de coupure à 20 kHz, normalisées à 0 dB sur l'axe.
+1. **Graph**: Y and wavefront area versus Z
+2. **2D profile view and creation**: Symmetrical profile with X and Y dimensions, outer wall outline in orange, and XY section and CSV exports. When a flange is enabled, its rear, driver-side view shows the throat and holes. The outline represents a section through the 3D mesh, is approximate, and does not guarantee STEP validity; the dimensions and section exports remain those of the original profile.
+3. **3D object view and creation**: Horn rotatable with the mouse or keyboard, with mouse-wheel zoom and adjustable outer wall thickness (0 by default)
+4. **Data**: Complete table with search for calculated points
+5. **Directivity**: Idealized horizontal, vertical, and 45° diagonal maps from the cutoff frequency to 20 kHz, normalized to 0 dB on axis.
 
-### 💾 Export Multiples
-- **Texte (.txt)** : Format lisible avec tous les détails
-- **CSV (.csv)** : Pour traitement tableur
-- **DXF (.dxf)** : Pour tour CNC/CAO
-- **SVG (.svg)** : Dessin vectoriel
-- **STEP (.step)** : Solide 3D avec paroi extérieure et flange fusionnée, depuis le bouton de la vue 3D après saisie d'une épaisseur positive
-- **Impression** : Génération de rapport PDF
+### 💾 Multiple Export Formats
+- **Text (.txt)**: Readable format with all details
+- **CSV (.csv)**: For spreadsheet processing
+- **DXF (.dxf)**: For CNC lathes/CAD
+- **SVG (.svg)**: Vector drawing
+- **STEP (.step)**: 3D solid with outer wall and fused flange, using the button in the 3D view after entering a positive thickness
+- **Print**: Generate a PDF report
 
-## 🚀 Démarrage Rapide
+## 🚀 Quick Start
 
-### Exécutable Windows
+### Windows Executable
 
-Lancez `dist\JMLC-Calculator.exe` : il ouvre l'application dans le navigateur par défaut, sans installation d'outils de développement ni connexion Internet. Un navigateur moderne et Windows avec .NET Framework 4 sont nécessaires. L'exécutable extrait ses fichiers dans un dossier temporaire à chaque lancement ; ils doivent rester disponibles pendant l'utilisation et pourront être supprimés par le nettoyage des fichiers temporaires de Windows.
+Run `dist\JMLC-Calculator.exe`: it opens the application in the default browser without installing development tools or requiring an Internet connection. A modern browser and Windows with .NET Framework 4 are required. The executable extracts its files to a temporary folder on each launch; they must remain available while the application is in use and can later be removed using Windows temporary-file cleanup.
 
-L'exécutable n'est pas signé : Windows ou le navigateur peut afficher un avertissement de sécurité. Certains services de courriel bloquent les fichiers `.exe`, même dans une archive ZIP.
+The executable is unsigned: Windows or the browser may display a security warning. Some email services block `.exe` files, even inside a ZIP archive.
 
-Pour reconstruire l'exécutable après modification des sources, exécutez `powershell -ExecutionPolicy Bypass -File windows\build.ps1` sur Windows avec le compilateur .NET Framework 4 installé. Chart.js 3.9.1 est inclus localement sous licence MIT dans `js\vendor`.
+To rebuild the executable after changing the sources, run `powershell -ExecutionPolicy Bypass -File windows\build.ps1` on Windows with the .NET Framework 4 compiler installed. Chart.js 3.9.1 is included locally under the MIT license in `js\vendor`.
 
-L'export STEP utilise Replicad 1.2.1 (MIT) et son moteur OpenCascade 1.2.1 (LGPL-2.1), inclus localement et chargés au premier export uniquement. Le moteur et le binaire WASM encodé représentent environ 31 Mo. Aucun profil n'est envoyé à un service distant. Les licences et références de sources sont incluses dans `js\vendor\cad.NOTICES.txt`. Pour régénérer ces fichiers avec Node/npm : `npm install`, puis `npm run vendor:cad`. Le chargeur est adapté en script classique avec instanciation WASM asynchrone pour fonctionner aussi depuis `file://`.
+STEP export uses Replicad 1.2.1 (MIT) and its OpenCascade 1.2.1 engine (LGPL-2.1), included locally and loaded only on the first export. The engine and encoded WASM binary total approximately 31 MB. No profile is sent to a remote service. Licenses and source references are included in `js\vendor\cad.NOTICES.txt`. To regenerate these files with Node/npm, run `npm install`, then `npm run vendor:cad`. The loader is adapted as a classic script with asynchronous WASM instantiation so it also works from `file://`.
 
 ### Installation
-1. Clonez ou téléchargez le répertoire
-2. Ouvrez `index.html` dans votre navigateur (Chrome, Firefox, Edge, Safari)
-3. Aucune dépendance externe ni serveur requis !
+1. Clone or download the repository
+2. Open `index.html` in your browser (Chrome, Firefox, Edge, Safari)
+3. No external dependencies or server required!
 
-### Utilisation
-1. Choisissez Français ou English, puis ajustez les paramètres : le profil est recalculé automatiquement
-2. Explorez les onglets de visualisation (le profil 2D est affiché par défaut)
-3. Exportez les données au format de votre choix
+### Usage
+1. Choose Français or English, then adjust the parameters: the profile is recalculated automatically
+2. Explore the viewer tabs (the 2D profile is displayed by default)
+3. Export the data in your preferred format
 
-À haute fréquence, une gorge plus petite peut être nécessaire : certaines combinaisons de paramètres ne permettent pas de calculer le profil. L'estimation automatique de longueur est une extrapolation du tableur et n'a pas été validée sur toute la plage.
-Les valeurs initiales et celles de réinitialisation sont 340 Hz et 50,8 mm (2 pouces) pour la gorge.
-Un avertissement apparaît lorsque le diamètre dépasse la limite mathématique du calcul de l'angle initial. Son absence ne garantit pas la validité acoustique du profil.
+At high frequencies, a smaller throat may be necessary: some parameter combinations do not allow the profile to be calculated. The automatic length estimate is an extrapolation from the spreadsheet and has not been validated over the entire range.
+The initial and reset values are 340 Hz and a 50.8 mm (2 inch) throat.
+A warning appears when the diameter exceeds the mathematical limit for calculating the initial angle. The absence of a warning does not guarantee the acoustic validity of the profile.
 
-Le calcul prolonge le profil au-delà de la longueur de référence si nécessaire, jusqu'au premier passage à l'angle choisi. Le dernier point est interpolé. Le pas est adapté et le calcul est limité à 50 000 segments ; une erreur est affichée si l'angle ne peut pas être atteint. Le profil et le repli restent à valider avant fabrication.
+The calculation extends the profile beyond the reference length if necessary, until the chosen angle is reached for the first time. The last point is interpolated. The step size is adapted and the calculation is limited to 50,000 segments; an error is displayed if the angle cannot be reached. The profile and fold must still be validated before manufacturing.
 
-L'option « Fermer le repli en rouleau » ferme le bout arrondi sur le point situé un demi-tour avant l'extrémité. Une courbe de Bézier est tangente aux deux segments du profil ; sa taille est calculée automatiquement et ajustée si nécessaire pour éviter les croisements. Si le demi-tour n'existe pas ou si aucun raccord essayé n'évite le profil et l'axe, un avertissement est affiché et le profil reste ouvert. Le rouleau est une construction géométrique théorique, discrétisée en 256 segments et non un cercle exact ; il ne constitue pas une validation pour l'usinage. La fermeture est désactivée pour une gorge rectangulaire : les deux raccords ne constituent pas encore une surface fermée commune.
+The “Close the fold with a roll” option closes the rounded end onto the point half a turn before the end. A Bézier curve is tangent to both profile segments; its size is calculated automatically and adjusted if necessary to avoid intersections. If the half-turn does not exist or none of the attempted connections avoids the profile and axis, a warning is displayed and the profile remains open. The roll is a theoretical geometric construction, discretized into 256 segments rather than an exact circle; it does not constitute machining validation. Closure is disabled for a rectangular throat: the two connections do not yet form a common closed surface.
 
-Les coordonnées XY du rouleau figurent à la suite du profil dans les exports texte et CSV. Les colonnes Z, S, h et angle du CSV sont vides pour ces points, car ils ne correspondent pas à la loi acoustique. La vue 3D, les dimensions hors tout et les exports DXF/SVG comprennent aussi le rouleau.
+The roll's XY coordinates follow the profile in text and CSV exports. The CSV's Z, S, h, and angle columns are empty for these points because they do not correspond to the acoustic law. The 3D view, overall dimensions, and DXF/SVG exports also include the roll.
 
-Le nombre de points exportés est réglable avec un curseur ou un champ numérique, entre 20 et le maximum disponible (ou le maximum s'il y en a moins de 20), pour une moitié du profil, rouleau compris. Par défaut, tous les points sont exportés. Pour un nombre réduit, les points sont choisis selon la forme pour limiter la simplification, en conservant les extrémités et les jonctions du rouleau. Ce réglage s'applique aux exports texte, CSV, DXF, SVG et au rapport ; la vue et le calcul ne sont pas modifiés. Les exports DXF/SVG comprennent également le profil symétrique. Un avertissement signale les croisements détectés dans le profil simplifié ; avec peu de points, vérifiez toujours le tracé avant fabrication.
+The number of exported points can be adjusted with a slider or numeric field, between 20 and the maximum available (or the maximum if fewer than 20 are available), for one half of the profile, including the roll. By default, all points are exported. For a reduced number, points are selected according to the shape to limit simplification while preserving the endpoints and roll junctions. This setting applies to text, CSV, DXF, SVG, and report exports; the view and calculation are unchanged. DXF/SVG exports also include the symmetrical profile. A warning indicates intersections detected in the simplified profile; when using few points, always check the drawing before manufacturing.
 
-Le sélecteur d'unités convertit les longueurs, les surfaces et les exports texte/CSV ; les calculs restent internes en millimètres. La vitesse du son reste exprimée en m/s. L'épaisseur de paroi de la vue 3D ajoute une surface extérieure suivant les normales du maillage et ferme les bords à la gorge et à la sortie. Le profil intérieur calculé, les cotes 2D, la directivité et les exports restent inchangés. La flange garde ses dimensions. Cette représentation est approximative aux coins et aux replis ; elle ne détecte pas les intersections de la matière ni ne valide les raccords de flange ou la fabrication.
+The unit selector converts lengths, areas, and text/CSV exports; calculations remain internally in millimeters. The speed of sound remains expressed in m/s. The 3D view's wall thickness adds an outer surface along the mesh normals and closes the edges at the throat and mouth. The calculated inner profile, 2D dimensions, directivity, and exports remain unchanged. The flange retains its dimensions. This representation is approximate at corners and folds; it does not detect material intersections or validate flange connections or manufacturing.
 
-La flange facultative contient le début du profil : les dimensions de gorge saisies s'appliquent à sa face côté transducteur, et le horn prend le relais à la fin de son épaisseur, sans superposition. Le raccord est à X = 0 et la flange se trouve à gauche. La courbe JMLC et son angle restent continus au raccord ; l'angle de repli demandé est mesuré depuis ce raccord. La longueur totale inclut la flange ; selon la géométrie et le repli, les dimensions de sortie peuvent varier légèrement. Son contour extérieur doit entourer le profil sur toute cette épaisseur. La gorge est plane lorsque la flange est activée ; sans flange, le calcul initial reste inchangé. Les exports de coupe et rapports conservent le profil intérieur complet, y compris la portion traversant la flange, mais pas son contour extérieur. La géométrie entre les axes reste une approximation, notamment en mode directionnel ; surfaces, angles, dimensions et fixations doivent être vérifiés avant fabrication.
+The optional flange contains the beginning of the profile: the entered throat dimensions apply to its driver-side face, and the horn continues from the end of its thickness without overlap. The junction is at X = 0 and the flange is on the left. The JMLC curve and its angle remain continuous at the junction; the requested fold angle is measured from this junction. The overall length includes the flange; depending on geometry and fold, the mouth dimensions may vary slightly. Its outer contour must surround the profile throughout its thickness. The throat is flat when the flange is enabled; without a flange, the original calculation remains unchanged. Section exports and reports retain the complete inner profile, including the portion passing through the flange, but not its outer contour. The geometry between the axes remains approximate, especially in directional mode; areas, angles, dimensions, and mounting must be checked before manufacturing.
 
-Le STEP constitue une exception aux exports de coupe : il contient le volume complet de la paroi et, si activée, de la flange, fusionnés en un seul solide CAO vérifié. Le diamètre et l'épaisseur propres de la flange restent inchangés. Le bouton est activé lorsqu'un profil valide et une épaisseur de paroi strictement positive sont disponibles. Le STEP est toujours en millimètres et utilise la géométrie au lancement de l'export, indépendamment de la coupe et du nombre de points choisis pour les exports XY. Il reprend la discrétisation de la vue 3D : profils ronds construits par révolution, autres formes facettées. Une géométrie croisée, non fermée ou qui produit plusieurs solides est refusée avec un message explicite. Dans Onshape ou un autre logiciel CAO, importer le STEP donne une pièce de base, pas l'historique paramétrique du calculateur. Ces vérifications ne constituent pas une validation acoustique ou de fabrication. Le test STEP facultatif dans `test.html` vérifie les volumes, la réimportation et la conservation du passage intérieur.
+STEP is an exception to section exports: it contains the complete wall volume and, if enabled, the flange, fused into a single verified CAD solid. The flange's own diameter and thickness remain unchanged. The button is enabled when a valid profile and a strictly positive wall thickness are available. STEP is always in millimeters and uses the geometry at the start of export, regardless of the section and number of points selected for XY exports. It uses the 3D view's discretization: round profiles are constructed by revolution, other shapes are faceted. Intersecting or unclosed geometry, or geometry producing multiple solids, is rejected with an explicit message. In Onshape or other CAD software, importing the STEP produces a base part, not the calculator's parametric history. These checks do not constitute acoustic or manufacturing validation. The optional STEP test in `test.html` checks volumes, reimport, and preservation of the inner passage.
 
-Pour une flange ronde, un perçage facultatif est disponible pour les moteurs B&C DE250 (2 trous M6 sur cercle de 76 mm ou 3 trous M6 sur cercle de 57 mm), JBL 2446 / EV DH1A (4 trous 1/4-20 sur cercle de 101,6 mm) et EV N/DYM-1MT (4 trous 1/4-20 sur cercle de 88,9 mm). Les sources sont les fiches [B&C DE250](https://bcspeakers.com/en/products/hf-driver/1-0/8/de250.pdf), [JBL 2446](https://www.soundservice.gr/jblfiles/woofer-drivers-components/jbl_2446.pdf), [EV DH1A](https://products.electrovoice.com/binary/DH1A%20Engineering%20Data%20Sheet.pdf) et [EV N/DYM-1MT](https://products.electrovoice.com/binary/NDYM-1MT%20Engineering%20Data%20Sheet.pdf). Ces dimensions ne garantissent pas la compatibilité avec tous les moteurs du même diamètre : comparer avec leur fiche ou les mesurer. Les trous sont lisses et traversants, sans filetage ; leurs diamètres par défaut (6,6 mm pour M6, 7 mm pour 1/4″) sont modifiables selon les vis et le procédé d'impression. La rotation de 0 à 90° concerne les trous des flanges rondes, pas leur contour. Ils figurent dans la vue 3D et le STEP ; la vue 2D montre leur projection en pointillés bleus, même si le plan de coupe ne traverse pas les trous. Les exports de coupe 2D ne contiennent pas la flange. Un trou qui dépasserait du bord ou toucherait l'enveloppe maximale de la gorge est refusé ; ce contrôle conservateur peut rejeter certains placements possibles sur les gorges non rondes. Vérifiez aussi l'épaisseur de matière restante et le support du moteur avant fabrication.
+For a round flange, optional mounting holes are available for B&C DE250 drivers (2 M6 holes on a 76 mm circle or 3 M6 holes on a 57 mm circle), JBL 2446 / EV DH1A (4 1/4-20 holes on a 101.6 mm circle), and EV N/DYM-1MT (4 1/4-20 holes on an 88.9 mm circle). Sources are the [B&C DE250](https://bcspeakers.com/en/products/hf-driver/1-0/8/de250.pdf), [JBL 2446](https://www.soundservice.gr/jblfiles/woofer-drivers-components/jbl_2446.pdf), [EV DH1A](https://products.electrovoice.com/binary/DH1A%20Engineering%20Data%20Sheet.pdf), and [EV N/DYM-1MT](https://products.electrovoice.com/binary/NDYM-1MT%20Engineering%20Data%20Sheet.pdf) datasheets. These dimensions do not guarantee compatibility with every driver of the same diameter: compare them with its datasheet or measure them. The holes are smooth through-holes, without threads; their default diameters (6.6 mm for M6, 7 mm for 1/4″) can be changed to suit the screws and printing process. The 0–90° rotation applies to holes in round flanges, not their outline. They appear in the 3D view and STEP; the 2D view shows their projection as blue dashed lines, even if the section plane does not pass through the holes. 2D section exports do not contain the flange. A hole extending past the edge or touching the maximum throat envelope is rejected; this conservative check may reject some possible placements on non-round throats. Also check the remaining material thickness and driver support before manufacturing.
 
-Pour une flange ronde, « Sur mesure » définit le diamètre du cercle de perçage, de 1 à 100 trous régulièrement espacés et leur diamètre. Pour une flange rectangulaire ou carrée, « Sur mesure » place quatre trous sur les axes : deux à gauche et à droite à la distance X du centre, et deux en haut et en bas à la distance Y. Le diamètre est commun aux quatre trous ; il n'y a pas de rotation. Les deux décalages et le diamètre suivent l'unité sélectionnée. L'enveloppe horizontale et verticale de la gorge sur l'épaisseur de la flange sert à vérifier les trous sur leurs axes.
+For a round flange, “Custom” defines the bolt-circle diameter, 1 to 100 evenly spaced holes, and their diameter. For a rectangular or square flange, choose 2 or 4 holes “On the axes” or “In the corners”. On the axes, four holes are placed left/right at ±X and top/bottom at ±Y; with two holes, choose the horizontal or vertical pair. In the corners, four holes are placed at coordinates (±X, ±Y); with two holes, choose one of the two diagonals. Offsets are measured from the center, not from the edges. The diameter is shared; there is no rotation. Offsets and diameter follow the selected unit. The horizontal and vertical throat envelope over the full flange thickness is used to reject holes that touch it; overlaps and contact with edges are also rejected.
 
-Pour un horn rond avec rouleau, les chevauchements de la paroi sont fusionnés dans la coupe avant révolution. Si la matière recouvre le profil intérieur échantillonné, l'export est refusé et les portions détectées sont indiquées en pointillé rouge dans les vues 2D et 3D ; elles disparaissent lorsque les paramètres changent. Cette vérification utilise le maillage et des tolérances numériques : elle ne garantit pas la géométrie analytique ni la fabrication. Les formes non rondes n'utilisent pas cette fusion ni cette détection.
+For a round horn with a roll, wall overlaps are fused in the section before revolution. If material covers the sampled inner profile, export is rejected and the detected portions are indicated by red dashed lines in the 2D and 3D views; they disappear when parameters change. This check uses the mesh and numerical tolerances: it does not guarantee the analytical geometry or manufacturability. Non-round shapes do not use this fusion or detection.
 
-Les formes facettées conservent leurs arêtes lors de la fusion : le nettoyage automatique des faces coplanaires peut invalider certains raccords de flange. Ces STEP peuvent être volumineux (plus de 100 Mo) et longs à importer ou à modifier ; ce ne sont pas des surfaces lisses paramétriques.
+Faceted shapes retain their edges during fusion: automatic cleanup of coplanar faces can invalidate some flange connections. These STEP files can be large (over 100 MB) and slow to import or edit; they are not smooth parametric surfaces.
 
-Après génération, cliquez sur « Télécharger le STEP préparé ». Le lien explicite évite de dépendre d'un téléchargement automatique après une longue opération CAO. Changer les paramètres ou l'épaisseur invalide le fichier préparé ; si la génération est en cours, son résultat est écarté avec un avertissement. Régénérez-le avant de télécharger. Les tests d'interface STEP dans `tests/step-export.test.cjs` se lancent avec `node --test`, sans charger le moteur CAO.
+After generation, click “Download prepared STEP”. The explicit link avoids relying on an automatic download after a long CAD operation. Changing the parameters or thickness invalidates the prepared file; if generation is in progress, its result is discarded with a warning. Regenerate it before downloading. The STEP interface tests in `tests/step-export.test.cjs` run with `node --test`, without loading the CAD engine.
 
-Pour une gorge rectangulaire de largeur W et de hauteur H, deux profils JMLC distincts sont calculés avec la surface de gorge commune `S₀ = W × H`, les demi-dimensions respectives `W/2` et `H/2`, et les facteurs `F_H = 4H/W` et `F_V = 4W/H`. En mode angle personnalisé, le facteur T est recalculé séparément pour chaque axe. Les profils sont raccordés progressivement selon leur progression de repli ; leurs distances Z correspondantes peuvent différer. Le calcul numérique peut brièvement inverser l'angle : la synchronisation utilise son maximum cumulé avec un petit terme de distance (0,0001 rad) pour éviter des points répétés. Les axes et la géométrie interpolée constituent une extension théorique, **pas une simulation acoustique 3D validée**.
+For a rectangular throat of width W and height H, two distinct JMLC profiles are calculated with the common throat area `S₀ = W × H`, respective half-dimensions `W/2` and `H/2`, and factors `F_H = 4H/W` and `F_V = 4W/H`. In custom-angle mode, factor T is recalculated separately for each axis. The profiles are progressively connected according to their fold progression; their corresponding Z distances may differ. The numerical calculation can briefly reverse the angle: synchronization uses its cumulative maximum with a small distance term (0.0001 rad) to avoid repeated points. The axes and interpolated geometry are a theoretical extension, **not a validated 3D acoustic simulation**.
 
-Pour une gorge et une bouche rectangulaires, le sélecteur « Modèle de raccordement » utilise par défaut les **profils directionnels expérimentaux** ; l'interpolation précédente des deux axes reste disponible. Les profils directionnels appliquent la même loi de référence à des plans espacés de 5°, ainsi qu'au plan passant par le coin de la gorge ; les autres directions sont interpolées. Les profils sont raccordés selon leur progression de repli, et les expansions restent des transformations géométriques. La référence directionnelle est une hypothèse dérivée du tableur, pas une solution 3D qu'il fournit : un meilleur accord numérique avec elle ne démontre ni sa validité acoustique ni l'absence de croisements. Le graphique comparatif local `export\validation-rotation-jmlc.html` reproduit le cas étudié à 800 Hz et indique ses limites.
+For a rectangular throat and mouth, the “Transition model” selector defaults to **experimental directional profiles**; the previous interpolation of the two axes remains available. Directional profiles apply the same reference law to planes spaced 5° apart, as well as the plane passing through the throat corner; other directions are interpolated. The profiles are connected according to their fold progression, and expansions remain geometric transformations. The directional reference is an assumption derived from the spreadsheet, not a 3D solution it provides: better numerical agreement with it does not demonstrate acoustic validity or the absence of intersections. The local comparison chart `export\validation-rotation-jmlc.html` reproduces the case studied at 800 Hz and describes its limitations.
 
-Pour une gorge ronde, la référence est le calcul JMLC circulaire. La bouche carrée est désormais raccordée progressivement à cette gorge ronde ; contrairement à l'ancien mode carré, la surface de gorge est donc circulaire. Les pourcentages du rectangle multiplient indépendamment les demi-dimensions des profils de référence à leur section équivalente. Son champ de ratio hauteur/largeur ajuste l'expansion verticale en conservant l'horizontale ; un ratio exigeant une expansion verticale hors de 25 à 300 % est refusé. Pour l'Iwata, le contour évolue progressivement vers une superellipse arrondie avec un décalage axial des côtés. C'est une construction paramétrique inspirée des images, **pas une reproduction ni une formule Iwata authentique**.
+For a round throat, the reference is the circular JMLC calculation. The square mouth is now progressively connected to this round throat; unlike the old square mode, the throat area is therefore circular. Rectangle percentages independently multiply the half-dimensions of the reference profiles at their equivalent section. Its height-to-width ratio field adjusts vertical expansion while keeping the horizontal expansion unchanged; a ratio requiring vertical expansion outside 25–300% is rejected. For Iwata, the contour gradually evolves toward a rounded superellipse with an axial offset of the sides. This is a parametric construction inspired by images, **not a reproduction or an authentic Iwata formula**.
 
-Le ratio Iwata est la hauteur divisée par la largeur de la section équivalente avant rouleau. Pour une gorge ronde, celle-ci est définie par le rayon maximal du profil de référence ; pour une gorge rectangulaire, c'est la section où le produit des demi-dimensions des deux profils raccordés est maximal. Modifier le ratio conserve la surface **projetée perpendiculairement à l'axe**, égale respectivement à πr² ou à π·demi-largeur·demi-hauteur des profils de référence à cette section. Le bord incurvé n'est pas plan : cette surface projetée ne représente pas nécessairement l'ouverture physique. La vue 3D est maillée et reste approximative ; aucune de ces formes n'est validée pour fabrication.
+The Iwata ratio is height divided by width at the equivalent section before the roll. For a round throat, this is defined by the maximum radius of the reference profile; for a rectangular throat, it is the section where the product of the half-dimensions of the two connected profiles is greatest. Changing the ratio preserves the area **projected perpendicular to the axis**, equal respectively to πr² or π·half-width·half-height of the reference profiles at that section. The curved edge is not planar: this projected area does not necessarily represent the physical opening. The 3D view is meshed and remains approximate; none of these shapes is validated for manufacturing.
 
-Le visualiseur 2D et la zone d'export disposent chacun d'un curseur indépendant pour choisir leur coupe de 0° (horizontal) à 90° (vertical), par pas de 1°. Le visualiseur conserve les raccourcis horizontal, vertical et diagonal à 45°. La coupe affichée détermine le profil 2D et ses dimensions ; la coupe d'export détermine les coordonnées XY et les dimensions des fichiers et rapports exportés. Pour une gorge et une sortie rondes, les coupes sont identiques par symétrie. Les exports de coupe ne contiennent pas la surface 3D complète ; seul le STEP exporte le solide entier. Z, S, h et angle sont des valeurs des calculs de référence, interpolées selon le modèle choisi : elles ne décrivent pas les fronts d'onde réels de la surface transformée. Les exports texte les signalent et le CSV utilise des noms de colonnes `reference`. Les trois coupes principales, la coupe affichée personnalisée et la coupe exportée sont vérifiées pour les croisements ; ces vérifications ne garantissent pas l'absence de défauts ailleurs dans la surface.
+The 2D viewer and export area each have an independent slider to select their section from 0° (horizontal) to 90° (vertical), in 1° steps. The viewer retains horizontal, vertical, and 45° diagonal shortcuts. The displayed section determines the 2D profile and its dimensions; the export section determines the XY coordinates and dimensions in exported files and reports. For a round throat and mouth, the sections are identical by symmetry. Section exports do not contain the complete 3D surface; only STEP exports the entire solid. Z, S, h, and angle are reference calculation values, interpolated according to the selected model: they do not describe the actual wavefronts of the transformed surface. Text exports identify them as such, and CSV uses `reference` column names. The three principal sections, the custom displayed section, and the exported section are checked for intersections; these checks do not guarantee the absence of defects elsewhere on the surface.
 
-Les cartes de directivité supposent une ouverture plane uniformément excitée dans un écran infini, en champ lointain : ouverture circulaire pour une bouche ronde et rectangulaire idéale pour les autres formes. Les dimensions utilisées sont celles de la section équivalente décrite ci-dessus. Ce modèle ne tient pas compte des coins arrondis ni des bords courbés et ne représente pas nécessairement la bouche physique. Les plans horizontal et vertical peuvent différer ; le plan diagonal est une coupe à 45° entre les deux. Les cartes montrent les niveaux relatifs à l'axe entre −90° et +90°, avec des graduations de 15° ; les valeurs inférieures à −40 dB sont écrêtées visuellement. La fréquence est logarithmique, de la fréquence de coupure à 20 kHz. Le modèle ne simule ni la chambre, ni les réflexions, ni la géométrie acoustique réelle ; il ne prédit pas le gain absolu ou le renforcement acoustique réel.
+The directivity maps assume a uniformly excited planar aperture in an infinite baffle, in the far field: a circular aperture for a round mouth and an ideal rectangular aperture for other shapes. The dimensions used are those of the equivalent section described above. This model does not account for rounded corners or curved edges and does not necessarily represent the physical mouth. The horizontal and vertical planes may differ; the diagonal plane is a section at 45° between them. The maps show levels relative to the axis between −90° and +90°, with 15° graduations; values below −40 dB are visually clipped. Frequency is logarithmic, from the cutoff frequency to 20 kHz. The model simulates neither the room, reflections, nor the actual acoustic geometry; it does not predict absolute gain or actual acoustic reinforcement.
 
-L'angle de gorge est le demi-angle entre l'axe et une paroi. En mode automatique, il est calculé comme dans le tableur. En mode personnalisé, le facteur T est recalculé et le type d'expansion sélectionné n'est plus imposé ; le facteur obtenu peut dépasser 1. Le profil commence au rayon de gorge indiqué, avec une tangente à l'angle choisi. À 0°, le rayon initial est infini (front plan). Cette adaptation est une extension théorique, non validée acoustiquement ni pour la fabrication.
-En mode personnalisé ou avec rouleau, les coordonnées du tableau, du rapport et des exports texte/CSV sont affichées avec neuf décimales pour conserver les petits segments, y compris en pouces.
+The throat angle is the half-angle between the axis and a wall. In automatic mode, it is calculated as in the spreadsheet. In custom mode, factor T is recalculated and the selected expansion type is no longer enforced; the resulting factor can exceed 1. The profile starts at the specified throat radius, with a tangent at the chosen angle. At 0°, the initial radius is infinite (plane wavefront). This adaptation is a theoretical extension, not validated acoustically or for manufacturing.
+In custom mode or with a roll, coordinates in the table, report, and text/CSV exports are displayed to nine decimal places to preserve small segments, including in inches.
 
-## 📐 Équations Mathématiques
+## 📐 Mathematical Equations
 
-### Surface du Wavefront (Équation Exponentielle-Hyperbolique)
+### Wavefront Area (Exponential-Hyperbolic Equation)
 
 ```
 S(z) = S₀ × [cosh(mz/2000) + T×sinh(mz/2000)]²
 ```
 
-Où:
-- **S₀** = surface de gorge (mm²)
-- **m** = 4π·f_co/c (coefficient de flare)
-- **T** = facteur type horn
+Where:
+- **S₀** = throat area (mm²)
+- **m** = 4π·f_co/c (flare coefficient)
+- **T** = horn type factor
   - Hypex: 0.707
-  - Exponentielle: 1.0
-  - Hyperbolique: 0
-- **z** = distance axiale depuis la gorge (mm)
-- **cosh/sinh** = fonctions hyperboliques
+  - Exponential: 1.0
+  - Hyperbolic: 0
+- **z** = axial distance from the throat (mm)
+- **cosh/sinh** = hyperbolic functions
 
-En mode angle personnalisé, avec `h₀ = d_gorge / 2` et `α` le demi-angle :
+In custom-angle mode, with `h₀ = throat diameter / 2` and `α` the half-angle:
 
 ```
 T = 2000 × sin(α) / (m × h₀)
 ```
 
-Cette relation impose `dh/dz` à la gorge égal à `sin(α)`, avec `z` et `h` en mm. Les coordonnées sont ensuite intégrées au pas de calcul à partir de cette tangente.
+This relation sets `dh/dz` at the throat to `sin(α)`, with `z` and `h` in mm. Coordinates are then integrated at the calculation step size from this tangent.
 
-### Demi-Largeur du Profil
+### Profile Half-Width
 
 ```
 h(z) = √(4·S(z)/F) / 2
 ```
 
-Où **F** est le facteur de la référence de calcul : π pour une gorge ronde ; pour une gorge rectangulaire, `F_H = 4H/W` et `F_V = 4W/H`. Les sections 3D transformées ne sont pas déduites de cette relation seule.
+Where **F** is the calculation reference factor: π for a round throat; for a rectangular throat, `F_H = 4H/W` and `F_V = 4W/H`. Transformed 3D sections are not derived from this relation alone.
 
-### Coordonnées Cartésiennes
+### Cartesian Coordinates
 
 ```
 x(z) = Σ [Δz × cos(θ(z))]
 y(z) = Σ [Δz × sin(θ(z))]
 ```
 
-Où **θ(z)** est l'angle du profil à chaque segment.
+Where **θ(z)** is the profile angle at each segment.
 
-## 📁 Structure du Projet
+## 📁 Project Structure
 
 ```
 JMLC calculator/
-├── index.html              # Fichier principal
+├── index.html              # Main file
 ├── css/
-│   └── style.css          # Styles CSS
+│   └── style.css          # CSS styles
 ├── js/
-│   ├── calculator.js      # Moteur de calcul
-│   ├── profile3d.js       # Visualisation 3D interactive
-│   ├── ui.js              # Gestion interface
-│   └── export.js          # Fonctions d'export
-├── data/                  # Dossier pour données importées
-├── export/                # Dossier pour fichiers exportés
-└── README.md              # Cette documentation
+│   ├── calculator.js      # Calculation engine
+│   ├── profile3d.js       # Interactive 3D visualization
+│   ├── ui.js              # Interface handling
+│   └── export.js          # Export functions
+├── data/                  # Imported data folder
+├── export/                # Exported files folder
+└── README.md              # This documentation
 ```
 
-## 🔧 Détails Techniques
+## 🔧 Technical Details
 
 ### Technologies
-- **HTML5** : Structure
-- **CSS3** : Styles modernes avec Flexbox/Grid
-- **JavaScript (Vanilla)** : Zéro dépendance
-- **Chart.js** : Graphiques (CDN)
+- **HTML5**: Structure
+- **CSS3**: Modern styling with Flexbox/Grid
+- **JavaScript (Vanilla)**: Application logic
+- **Chart.js**: Locally included charts
 
-### Navigateurs Supportés
+### Supported Browsers
 - Chrome 90+
 - Firefox 88+
 - Safari 14+
 - Edge 90+
 
 ### Performance
-- Calcul de ~4000 points en < 100ms
-- Responsive sur desktop, tablette, mobile
-- Pas de rechargement nécessaire
+- Calculates ~4,000 points in < 100 ms
+- Responsive on desktop, tablet, and mobile
+- No page reload required
 
-## 📊 Données Exportées
+## 📊 Exported Data
 
-### Format Texte/CSV
-Colonnes exportées :
-- **x (mm)** : Coordonnée horizontale du profil
-- **y (mm)** : Coordonnée verticale du profil
-- **z (mm)** : Distance axiale depuis la gorge
-- **S (mm²)** : Surface du wavefront
-- **h (mm)** : Demi-largeur du profil
-- **angle (rad)** : Angle d'inclinaison
+### Text/CSV Format
+Exported columns:
+- **x (mm)**: Horizontal profile coordinate
+- **y (mm)**: Vertical profile coordinate
+- **z (mm)**: Axial distance from the throat
+- **S (mm²)**: Wavefront area
+- **h (mm)**: Profile half-width
+- **angle (rad)**: Inclination angle
 
-### Format DXF
-Structure :
-- Polyline supérieure (Profile)
-- Polyline inférieure symétrique (Profile_Mirror)
-- Compatible avec AutoCAD, Fusion 360, LibreCAD, etc.
+### DXF Format
+Structure:
+- Upper polyline (Profile)
+- Symmetrical lower polyline (Profile_Mirror)
+- Compatible with AutoCAD, Fusion 360, LibreCAD, etc.
 
-## 🎓 Paramètres Types
+## 🎓 Example Parameters
 
-### Application Basse Fréquence (Exemple: 50 Hz)
+### Low-Frequency Application (Example: 50 Hz)
 ```
-Vitesse du son: 344 m/s
-Fréquence de coupure: 50 Hz
-Diamètre gorge: 300 mm
-Type: Exponentielle (T=1)
-Forme: Ronde (F=π)
-Longueur: ~4000 mm
+Speed of sound: 344 m/s
+Cutoff frequency: 50 Hz
+Throat diameter: 300 mm
+Type: Exponential (T=1)
+Shape: Round (F=π)
+Length: ~4000 mm
 ```
 
-### Application Fréquence Moyenne (200 Hz)
+### Mid-Frequency Application (200 Hz)
 ```
-Vitesse du son: 344 m/s
-Fréquence de coupure: 200 Hz
-Diamètre gorge: 100 mm
+Speed of sound: 344 m/s
+Cutoff frequency: 200 Hz
+Throat diameter: 100 mm
 Type: Hypex (T=0.707)
-Forme: Carrée (F=4)
-Longueur: ~1000 mm
+Shape: Square (F=4)
+Length: ~1000 mm
 ```
 
-## 🐛 Dépannage
+## 🐛 Troubleshooting
 
-### Q: Le calcul ne se termine pas
-**A:** Les paramètres générent peut-être trop d'itérations. Réduisez la longueur maximale ou augmentez la fréquence de coupure.
+### Q: The calculation does not finish
+**A:** The parameters may generate too many iterations. Reduce the maximum length or increase the cutoff frequency.
 
-### Q: Les graphiques ne s'affichent pas
-**A:** Assurez-vous d'avoir une connexion Internet (Chart.js est chargé via CDN). Rafraîchissez la page.
+### Q: The charts are not displayed
+**A:** Check that the local Chart.js file in `js\vendor` is present, then refresh the page.
 
-### Q: Comment utiliser les données avec un tour CNC?
-**A:** Exportez au format DXF ou SVG, puis importez dans votre logiciel CAO/CNC. Les coordonnées X,Y définissent le profil.
+### Q: How do I use the data with a CNC lathe?
+**A:** Export to DXF or SVG, then import into your CAD/CNC software. The X,Y coordinates define the profile.
 
-## 📖 Références
+## 📖 References
 
-- **Auteur original** : J.M. Le Cléac'h, 1998
-- **Sujet** : Conception de horns acoustiques exponentiels hyperboliques
-- **Application** : Haut-parleurs d'extrême bas-bas-fréquence (20-500 Hz)
+- **Original author**: J.M. Le Cléac'h, 1998
+- **Subject**: Design of exponential-hyperbolic acoustic horns
+- **Application**: Extreme low-frequency loudspeakers (20–500 Hz)
 
-## 📝 Licence
+## 📝 License
 
-Application créée à partir de la calculatrice JMLC de 1998.
-À usage personnel et éducatif.
+Application created from the 1998 JMLC calculator.
+For personal and educational use.
 
-## 🤝 Contribution
+## 🤝 Contributing
 
-Pour améliorer cette application :
-1. Testez avec différents paramètres
-2. Rapportez les bugs ou demandes de fonctionnalités
-3. Partagez vos conceptions de horns !
+To improve this application:
+1. Test with different parameters
+2. Report bugs or feature requests
+3. Share your horn designs!
 
 ## 📧 Support
 
-Pour toute question ou problème :
-- Vérifiez la documentation ci-dessus
-- Consultez la console navigateur (F12) pour les erreurs
-- Testez avec les paramètres par défaut
+For questions or problems:
+- Check the documentation above
+- Check the browser console (F12) for errors
+- Test with the default parameters
 
 ---
 
-**Profitez du calcul de vos horns acoustiques ! 🎵**
+**Enjoy designing your acoustic horns! 🎵**
 
-Dernière mise à jour : 2024
+Last updated: 2024

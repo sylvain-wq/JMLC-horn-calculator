@@ -176,7 +176,9 @@ function updateFlangeSettings() {
     const pattern = document.getElementById(rectangular ? 'bolt_rect_pattern' : 'bolt_pattern').value;
     const boltEnabled = enabled && pattern !== 'none';
     const boltCustom = boltEnabled && !rectangular && pattern === 'custom';
-    const boltAxes = boltEnabled && rectangular && pattern === 'axes';
+    const boltRect = boltEnabled && rectangular;
+    const twoHoles = document.getElementById('bolt_rect_count').value === '2';
+    const axisPair = document.getElementById('bolt_axis_pair').value;
     document.getElementById('flange_settings').hidden = !enabled;
     document.getElementById('flange_export_warning').hidden = !enabled;
     document.getElementById('flange_round_settings').hidden = rectangular;
@@ -193,9 +195,16 @@ function updateFlangeSettings() {
     document.getElementById('bolt_custom_settings').hidden = !boltCustom;
     document.getElementById('bolt_circle').disabled = !boltCustom;
     document.getElementById('bolt_count').disabled = !boltCustom;
-    document.getElementById('bolt_axis_settings').hidden = !boltAxes;
-    document.getElementById('bolt_offset_x').disabled = !boltAxes;
-    document.getElementById('bolt_offset_y').disabled = !boltAxes;
+    document.getElementById('bolt_axis_settings').hidden = !boltRect;
+    document.getElementById('bolt_rect_count').disabled = !boltRect;
+    const axisPairEnabled = boltRect && twoHoles && pattern === 'axes';
+    const cornerPairEnabled = boltRect && twoHoles && pattern === 'corners';
+    document.getElementById('bolt_axis_pair_settings').hidden = !axisPairEnabled;
+    document.getElementById('bolt_axis_pair').disabled = !axisPairEnabled;
+    document.getElementById('bolt_corner_pair_settings').hidden = !cornerPairEnabled;
+    document.getElementById('bolt_corner_pair').disabled = !cornerPairEnabled;
+    document.getElementById('bolt_offset_x').disabled = !boltRect || (axisPairEnabled && axisPair === 'vertical');
+    document.getElementById('bolt_offset_y').disabled = !boltRect || (axisPairEnabled && axisPair === 'horizontal');
     document.getElementById('bolt_diameter').disabled = !boltEnabled;
     document.getElementById('bolt_rotation_settings').hidden = rectangular;
     document.getElementById('bolt_rotation').disabled = !boltEnabled || rectangular;
@@ -358,7 +367,8 @@ function calculateHorn() {
             const rectangular = params.throatShape === 'rectangle';
             const pattern = document.getElementById(rectangular ? 'bolt_rect_pattern' : 'bolt_pattern').value;
             if (pattern !== 'none') flangeFields.push('bolt_diameter', ...(rectangular
-                ? ['bolt_offset_x', 'bolt_offset_y'] : ['bolt_rotation']));
+                ? ['bolt_offset_x', 'bolt_offset_y'].filter(id => !document.getElementById(id).disabled)
+                : ['bolt_rotation']));
             if (!rectangular && pattern === 'custom' &&
                 ['bolt_circle', 'bolt_count'].some(id => {
                     const field = document.getElementById(id);
@@ -478,7 +488,9 @@ function calculateHorn() {
                 const bolts = pattern === 'none' ? null : {
                     name: pattern, diameter: value('bolt_diameter'),
                     ...(rectangular ? {
-                        offsetX: value('bolt_offset_x'), offsetY: value('bolt_offset_y')
+                        offsetX: value('bolt_offset_x'), offsetY: value('bolt_offset_y'),
+                        count: Number(document.getElementById('bolt_rect_count').value),
+                        pair: document.getElementById(pattern === 'axes' ? 'bolt_axis_pair' : 'bolt_corner_pair').value
                     } : { rotation: document.getElementById('bolt_rotation').valueAsNumber }),
                     ...(!rectangular && pattern === 'custom' ? {
                         circle: value('bolt_circle'),
@@ -1214,6 +1226,9 @@ function resetForm() {
     document.getElementById('bolt_circle').value = units.fromMm(76);
     document.getElementById('bolt_offset_x').value = units.fromMm(40);
     document.getElementById('bolt_offset_y').value = units.fromMm(30);
+    document.getElementById('bolt_rect_count').value = '4';
+    document.getElementById('bolt_axis_pair').value = 'horizontal';
+    document.getElementById('bolt_corner_pair').value = 'positive';
     document.getElementById('bolt_diameter').value = units.fromMm(6.6);
     document.getElementById('wall_thickness').value = 0;
     document.getElementById('wall_thickness_error').hidden = true;
@@ -1311,6 +1326,9 @@ document.addEventListener('DOMContentLoaded', () => {
         updateFlangeSettings();
     });
     document.getElementById('bolt_rect_pattern').addEventListener('input', updateFlangeSettings);
+    document.getElementById('bolt_rect_count').addEventListener('input', updateFlangeSettings);
+    document.getElementById('bolt_axis_pair').addEventListener('input', updateFlangeSettings);
+    document.getElementById('bolt_corner_pair').addEventListener('input', updateFlangeSettings);
     document.getElementById('bolt_rotation').addEventListener('input', updateFlangeSettings);
     document.getElementById('section_plane').addEventListener('input', () => {
         updateSectionAngleFromPlane();
