@@ -52,7 +52,7 @@ const DIRECTIVITY_BANDS = [
     [204, 255, 255], [153, 204, 255], [51, 102, 255], [0, 85, 204]
 ];
 
-function drawDirectivity(canvas, data, title, planeDegrees = 0) {
+function drawDirectivity(canvas, data, title, planeDegrees = 0, rotationDegrees = null) {
     const ctx = canvas.getContext('2d');
     const width = canvas.width;
     const height = canvas.height;
@@ -111,6 +111,34 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0) {
     ctx.font = 'bold 15px Arial';
     ctx.textAlign = 'left';
     ctx.fillText(title, left, 22);
+    if (rotationDegrees !== null) {
+        const cx = left + ctx.measureText(title).width + 30;
+        const cy = 17;
+        const ratio = Math.max(0.4, Math.min(2.5, heightMm / aperture));
+        const rx = ratio > 1 ? 11 / ratio : 11;
+        const ry = ratio > 1 ? 11 : 11 * ratio;
+        ctx.strokeStyle = '#a4cf2f';
+        ctx.fillStyle = 'rgba(164, 207, 47, 0.15)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if (shape === 'round') ctx.ellipse(cx, cy, 11, 11, 0, 0, 2 * Math.PI);
+        else ctx.rect(cx - rx, cy - ry, 2 * rx, 2 * ry);
+        ctx.fill();
+        ctx.stroke();
+        const radians = rotationDegrees * Math.PI / 180;
+        const dx = Math.cos(radians) * 15, dy = -Math.sin(radians) * 15;
+        ctx.strokeStyle = '#eeeeeb';
+        ctx.beginPath();
+        ctx.moveTo(cx - dx, cy - dy);
+        ctx.lineTo(cx + dx, cy + dy);
+        ctx.stroke();
+        ctx.fillStyle = '#eeeeeb';
+        ctx.beginPath();
+        ctx.arc(cx + dx, cy + dy, 2.5, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#eeeeeb';
+    }
     ctx.font = '12px Arial';
     const frequencyLabel = frequency => frequency >= 1000
         ? `${Number((frequency / 1000).toPrecision(3))}k`

@@ -513,7 +513,7 @@ function drawRotatingDirectivity() {
     const fold = directivityRotation % 180;
     const plane = fold > 90 ? 180 - fold : fold;
     drawDirectivity(document.getElementById('directivity_diagonal'), hornData,
-        `${tr('Plan en rotation', 'Rotating plane')} : ${directivityRotation}°`, plane);
+        `${tr('Plan en rotation', 'Rotating plane')} : ${directivityRotation}°`, plane, directivityRotation);
 }
 
 function updateDirectivity() {
