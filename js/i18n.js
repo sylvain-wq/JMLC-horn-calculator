@@ -25,6 +25,7 @@ const englishText = {
     'Épaisseur de la flange (': 'Flange thickness (',
     "La gorge commence côté transducteur ; la courbe JMLC traverse la flange et se poursuit dans le horn. Le raccord est à X = 0 et l'angle de repli est mesuré depuis ce raccord. Les exports conservent le profil intérieur complet sans le contour extérieur de la flange.": 'The throat begins on the driver side; the JMLC curve passes through the flange and continues into the horn. The junction is at X = 0 and the fold angle is measured from that junction. Exports retain the complete internal profile without the outer flange outline.',
     "⚠️ La flange n'est pas incluse dans les exports ; le profil intérieur complet est conservé.": '⚠️ The flange is not included in exports; the complete internal profile is retained.',
+    'Rotation de la tangente depuis la gorge ou, si la flange est activée, depuis le raccord flange-horn.': 'Tangent rotation from the throat or, when the flange is enabled, from the flange-horn junction.',
     'Ronde': 'Round',
     'Carrée': 'Square',
     'Rectangulaire': 'Rectangular',
