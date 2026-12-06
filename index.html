@@ -128,6 +128,7 @@
                     <button class="tab-button" data-tab="chart">Graphique</button>
                     <button class="tab-button active" data-tab="profile">Profil 2D</button>
                     <button class="tab-button" data-tab="profile3d">Vue 3D</button>
+                    <button class="tab-button" data-tab="directivity">Directivité</button>
                     <button class="tab-button" data-tab="data">Données</button>
                 </div>
                 
@@ -152,6 +153,20 @@
                     <button type="button" class="btn-reset profile3d-reset" id="reset_3d">Réinitialiser la vue</button>
                 </div>
                 
+                <div id="directivity_tab" class="tab-content">
+                    <div class="info-box">
+                        Estimation idéale en champ lointain, normalisée à 0 dB sur l’axe : ce n’est pas un gain acoustique absolu.
+                        Ouverture uniformément excitée, supposée plane et rayonnant dans un écran infini.
+                        Le profil, le rouleau, les réflexions et la chambre ne sont pas modélisés.
+                    </div>
+                    <p class="directivity-help">L’ouverture équivalente utilise la plus grande largeur du profil avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Les deux plans sont identiques pour les formes ronde et carrée proposées.</p>
+                    <p id="directivity_aperture" class="directivity-help"></p>
+                    <p class="directivity-help">Fréquence en échelle logarithmique ; angle de −90° à +90°. Les valeurs sous −40 dB sont limitées à −40 dB sur la carte.</p>
+                    <div class="directivity-map"><canvas id="directivity_horizontal" width="640" height="305" role="img"></canvas></div>
+                    <div class="directivity-map"><canvas id="directivity_vertical" width="640" height="305" role="img"></canvas></div>
+                    <div class="directivity-legend"><span>−40 dB</span><span class="directivity-gradient"></span><span>0 dB</span></div>
+                </div>
+
                 <div id="data_tab" class="tab-content">
                     <div class="data-controls">
                         <input type="text" id="search_data" placeholder="Rechercher...">
@@ -191,6 +206,7 @@
     
     <script src="js/calculator.js"></script>
     <script src="js/profile3d.js"></script>
+    <script src="js/directivity.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/export.js"></script>
