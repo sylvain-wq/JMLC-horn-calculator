@@ -226,11 +226,10 @@
                     </div>
                     <p class="directivity-help">L’ouverture équivalente utilise la section maximale des profils de référence avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Pour les bouches carrée, rectangulaire et inspirée Iwata, la directivité suppose une ouverture rectangulaire idéale aux dimensions équivalentes, sans modéliser les coins arrondis ni les bords courbés.</p>
                     <p id="directivity_aperture" class="directivity-help"></p>
-                    <p class="directivity-help">Fréquence en échelle logarithmique ; angle de −90° à +90°. Les valeurs sous −40 dB sont limitées à −40 dB sur la carte.</p>
+                    <p class="directivity-help">Fréquence en échelle logarithmique ; angle de +90° à −90°, par paliers de 2,5 dB. Sous −17,5 dB, tout est regroupé dans la dernière couleur. Le dernier graphique fait tourner le plan de coupe de 10° par seconde sur 360°.</p>
                     <div class="directivity-map"><canvas id="directivity_horizontal" width="640" height="305" role="img"></canvas></div>
                     <div class="directivity-map"><canvas id="directivity_vertical" width="640" height="305" role="img"></canvas></div>
                     <div class="directivity-map"><canvas id="directivity_diagonal" width="640" height="305" role="img"></canvas></div>
-                    <div class="directivity-legend"><span>−40 dB</span><span class="directivity-gradient"></span><span>0 dB</span></div>
                 </div>
 
                 <div id="data_tab" class="tab-content">
@@ -272,9 +271,9 @@
     
     <script src="js/calculator.js?v=sectionangle2"></script>
     <script src="js/profile3d.js?v=sectionangle2"></script>
-    <script src="js/directivity.js?v=directional1"></script>
+    <script src="js/directivity.js?v=bands3"></script>
     <script src="js/i18n.js?v=sectionangle2"></script>
-    <script src="js/ui.js?v=sectionangle2"></script>
+    <script src="js/ui.js?v=rot1"></script>
     <script src="js/export.js?v=sectionangle2"></script>
 </body>
 </html>
