@@ -1,4 +1,13 @@
 class HornGeometry {
+    static planeAngle(plane) {
+        const angle = typeof plane === 'number' ? plane
+            : plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        if (!Number.isFinite(angle) || angle < 0 || angle > Math.PI / 2) {
+            throw new RangeError('Angle de coupe invalide.');
+        }
+        return angle;
+    }
+
     constructor(points, params) {
         if (points.length < 2 || points.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.y) || point.y <= 0) ||
             !Number.isFinite(params.d_throat) || params.d_throat <= 0) {
@@ -77,11 +86,7 @@ class HornGeometry {
 
     project(point, plane) {
         const section = this.section(point);
-        const planeAngle = typeof plane === 'number' ? plane
-            : plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
-        if (!Number.isFinite(planeAngle) || planeAngle < 0 || planeAngle > Math.PI / 2) {
-            throw new RangeError('Angle de coupe invalide.');
-        }
+        const planeAngle = HornGeometry.planeAngle(plane);
         const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
         const vertex = this.vertex(point, angle);
         return {
@@ -215,7 +220,7 @@ class DualHornGeometry {
 
     project(point, plane) {
         const section = this.section(point);
-        const planeAngle = plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        const planeAngle = HornGeometry.planeAngle(plane);
         const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
         const vertex = this.vertex(point, angle);
         const weight = Math.sin(angle) ** 2;
@@ -319,7 +324,7 @@ class DirectionalHornGeometry extends DualHornGeometry {
 
     project(point, plane) {
         const section = this.section(point);
-        const planeAngle = plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        const planeAngle = HornGeometry.planeAngle(plane);
         const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
         const vertex = this.vertex(point, angle);
         const reference = this.directional(point, planeAngle);

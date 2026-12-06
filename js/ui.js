@@ -8,6 +8,7 @@ let profileContext = null;
 let currentUnit = 'mm';
 let profile3d = null;
 let calculationTimer = null;
+let calculationPending = false;
 let statusTimer = null;
 let exportFollowMaximum = true;
 let statusSource = '';
@@ -27,7 +28,7 @@ function updateExportControls() {
         info.textContent = localizeMessage(`⚠️ Entrez un nombre entier entre ${field.min} et ${field.max}.`);
     } else {
         const crossed = (count < Number(field.max) || hornData.geometry) &&
-            exportHasCrossings(hornData.calculator.getExportPoints(count));
+            exportHasCrossings(hornData.exportCalculator.getExportPoints(count));
         info.textContent = crossed
             ? count < Number(field.max)
                 ? tr(`⚠️ ${count} / ${field.max} points : le profil exporté se croise. Augmentez le nombre de points avant l’usinage.`,
@@ -49,7 +50,8 @@ function getExportCount() {
 function setExportMaximum() {
     const field = document.getElementById('export_point_count');
     const slider = document.getElementById('export_point_slider');
-    const maximum = hornData.points.length + (hornData.calculator.roll ? hornData.calculator.roll.points.length : 0);
+    const calculator = hornData.exportCalculator;
+    const maximum = calculator.results.length + (calculator.roll ? calculator.roll.points.length : 0);
     field.max = maximum;
     field.min = Math.min(20, maximum);
     slider.max = field.max;
@@ -110,12 +112,6 @@ function updateMouthShapeSettings() {
     document.getElementById('geometry_model_settings').hidden = !(rectangle && rectangularThroat);
     document.getElementById('geometry_model').disabled = !(rectangle && rectangularThroat);
     document.getElementById('geometry_note').hidden = shape === 'pi' && !rectangularThroat;
-    const angleEnabled = shape !== 'pi' && !rectangularThroat;
-    document.getElementById('section_angle_settings').hidden = !angleEnabled;
-    if (!angleEnabled && document.getElementById('section_plane').value === 'custom') {
-        document.getElementById('section_plane').value = 'horizontal';
-        updateSectionAngleFromPlane();
-    }
     document.getElementById('round_throat_settings').hidden = rectangularThroat;
     document.getElementById('rect_throat_settings').hidden = !rectangularThroat;
     document.getElementById('diameter_throat').disabled = rectangularThroat;
@@ -220,6 +216,7 @@ function showStatus(message, type = 'success') {
  * Calcule la corne acoustique
  */
 function calculateHorn() {
+    calculationPending = false;
     clearResults();
     updateShapeWarning();
     const rollWarning = document.getElementById('roll_warning');
@@ -302,12 +299,13 @@ function calculateHorn() {
                 params: calculator.params,
                 metadata: calculator.metadata,
                 points: calculator.results,
+                referencePoints: calculator.results,
+                referenceRoll: calculator.roll,
                 axisMetadata: axes.length === 2 ? axes.map(axis => axis.metadata) : null
             };
             if (shapeFields.length || params.mouthShape === '4' || axes.length === 2) {
                 hornData.referencePoints = axes.length === 2
                     ? DualHornGeometry.pairAxes(calculator.results, axes[1].results) : calculator.results;
-                hornData.referenceRoll = calculator.roll;
                 hornData.geometry = axes.length === 2
                     ? params.geometryModel === 'directional'
                         ? new DirectionalHornGeometry(hornData.referencePoints, params)
@@ -347,6 +345,7 @@ function calculateHorn() {
                 if (exportHasCrossings(horizontal)) hornData.crossingPlanes.push('horizontal');
                 if (exportHasCrossings(vertical)) hornData.crossingPlanes.push('vertical');
                 if (exportHasCrossings(diagonal)) hornData.crossingPlanes.push('diagonal');
+                hornData.baseCrossingPlanes = hornData.crossingPlanes.slice();
                 const selected = params.sectionPlane === 'horizontal' ? horizontal
                     : params.sectionPlane === 'vertical' ? vertical
                         : params.sectionPlane === 'custom' ? project(params.sectionAngle * Math.PI / 180) : diagonal;
@@ -366,6 +365,7 @@ function calculateHorn() {
                 calculator.metadata.maxY = projected.reduce((max, point) => Math.max(max, point.y), -Infinity);
                 updateShapeWarning();
             }
+            hornData.exportCalculator = createSectionCalculator(document.getElementById('export_angle').valueAsNumber);
             if (params.closeRoll && !calculator.roll) {
                 rollWarning.textContent = tr('⚠️ Impossible de fermer l’extrémité sans intersection avec ces paramètres : le profil reste ouvert.',
                     '⚠️ The end cannot be closed without intersections with these parameters: the profile remains open.');
@@ -398,6 +398,73 @@ function drawProfile3d() {
     const roll = hornData.geometry ? hornData.referenceRoll : hornData.calculator.roll;
     profile3d.setProfile(points, hornData.params.F, roll ? roll.points : [], hornData.geometry);
     profile3d.requestDraw();
+}
+
+function sectionAtAngle(angle) {
+    if (!Number.isInteger(angle) || angle < 0 || angle > 90) {
+        throw new RangeError(tr('L’angle de coupe doit être entre 0 et 90°.',
+            'The section angle must be between 0 and 90°.'));
+    }
+    return {
+        sectionAngle: angle,
+        sectionPlane: angle === 0 ? 'horizontal' : angle === 45 ? 'diagonal' : angle === 90 ? 'vertical' : 'custom'
+    };
+}
+
+function createSectionCalculator(angle) {
+    const section = sectionAtAngle(angle);
+    const calculator = new HornCalculator({ ...hornData.params, ...section });
+    const plane = section.sectionPlane === 'custom' ? angle * Math.PI / 180 : section.sectionPlane;
+    const project = point => hornData.geometry ? hornData.geometry.project(point, plane) : point;
+    calculator.results = hornData.geometry ? hornData.referencePoints.map(project) : hornData.referencePoints;
+    calculator.roll = hornData.referenceRoll
+        ? { ...hornData.referenceRoll, points: hornData.geometry
+            ? hornData.referenceRoll.points.map(project) : hornData.referenceRoll.points }
+        : null;
+    const points = calculator.roll ? calculator.results.concat(calculator.roll.points) : calculator.results;
+    calculator.metadata = { ...hornData.metadata, ...section };
+    calculator.metadata.minX = points.reduce((min, point) => Math.min(min, point.x), Infinity);
+    calculator.metadata.maxX = points.reduce((max, point) => Math.max(max, point.x), -Infinity);
+    calculator.metadata.minY = points.reduce((min, point) => Math.min(min, point.y), Infinity);
+    calculator.metadata.maxY = points.reduce((max, point) => Math.max(max, point.y), -Infinity);
+    return calculator;
+}
+
+function updateViewSection() {
+    if (!hornData || calculationPending) return;
+    try {
+        const calculator = createSectionCalculator(document.getElementById('section_angle').valueAsNumber);
+        hornData.calculator = calculator;
+        hornData.params = calculator.params;
+        hornData.metadata = calculator.metadata;
+        hornData.points = calculator.results;
+        if (hornData.geometry) {
+            hornData.crossingPlanes = hornData.baseCrossingPlanes.slice();
+            if (calculator.params.sectionPlane === 'custom' &&
+                exportHasCrossings({ profile: calculator.results, roll: calculator.roll ? calculator.roll.points : [] })) {
+                hornData.crossingPlanes.push('custom');
+            }
+            updateShapeWarning();
+        }
+        displayResults();
+        drawProfile();
+    } catch (error) {
+        clearResults();
+        showStatus(`❌ Erreur de calcul: ${error.message}`, 'error');
+        console.error(error);
+    }
+}
+
+function updateExportSection() {
+    if (!hornData || calculationPending) return;
+    try {
+        hornData.exportCalculator = createSectionCalculator(document.getElementById('export_angle').valueAsNumber);
+        setExportMaximum();
+    } catch (error) {
+        clearResults();
+        showStatus(`❌ Erreur de calcul: ${error.message}`, 'error');
+        console.error(error);
+    }
 }
 
 /**
@@ -800,10 +867,14 @@ function clearResults() {
  */
 function resetForm() {
     clearTimeout(calculationTimer);
+    calculationPending = false;
     rectangleRatioEdited = false;
     savedRollChoice = null;
     exportFollowMaximum = true;
     document.getElementById('config_form').reset();
+    document.getElementById('section_plane').value = 'horizontal';
+    document.getElementById('export_angle').value = 0;
+    document.getElementById('export_angle_val').textContent = 0;
     updateSectionAngleFromPlane();
     document.querySelector(`input[name="length_unit"][value="${currentUnit}"]`).checked = true;
     const units = HornCalculator.units(currentUnit);
@@ -890,13 +961,21 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('reset_3d').addEventListener('click', () => profile3d.resetView());
     document.getElementById('throat_angle_mode').addEventListener('input', updateThroatAngleMode);
-    document.getElementById('section_plane').addEventListener('input', updateSectionAngleFromPlane);
+    document.getElementById('section_plane').addEventListener('input', () => {
+        updateSectionAngleFromPlane();
+        updateViewSection();
+    });
     document.getElementById('section_angle').addEventListener('input', event => {
         const angle = event.target.valueAsNumber;
         document.getElementById('section_angle_val').textContent = angle;
         document.getElementById('section_plane').value =
             angle === 0 ? 'horizontal' : angle === 45 ? 'diagonal' : angle === 90 ? 'vertical' : 'custom';
         updateSectionAngleFromPlane();
+        updateViewSection();
+    });
+    document.getElementById('export_angle').addEventListener('input', event => {
+        document.getElementById('export_angle_val').textContent = event.target.value;
+        updateExportSection();
     });
     document.querySelectorAll('input[name="mouth_shape"], input[name="throat_shape"]').forEach(input => {
         input.addEventListener('input', updateMouthShapeSettings);
@@ -909,6 +988,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('freq_cutoff').addEventListener('input', updateReferenceLength);
     document.getElementById('config_form').addEventListener('input', event => {
+        calculationPending = true;
         rectangleRatioEdited = event.target.id === 'rectangle_ratio';
         updateThroatWarning();
         clearTimeout(calculationTimer);

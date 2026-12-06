@@ -849,6 +849,16 @@
                 Math.abs(diagonal.y - Math.hypot(vertex.y, vertex.z)) > 1e-8) {
                 throw new Error('La coupe diagonale ne correspond pas à la surface 3D');
             }
+            for (const degrees of [0, 30, 45, 70, 90]) {
+                const phi = degrees * Math.PI / 180;
+                const parameter = Math.atan2(Math.sin(phi) / section.vertical, Math.cos(phi) / section.horizontal);
+                const vertex = geometry.vertex(geometry.mouthPoint, parameter);
+                const projected = geometry.project(geometry.mouthPoint, phi);
+                if (Math.abs(projected.x - vertex.x) > 1e-8 ||
+                    Math.abs(projected.y - Math.hypot(vertex.y, vertex.z)) > 1e-8) {
+                    throw new Error(`Coupe à deux axes incorrecte à ${degrees}°`);
+                }
+            }
             const iwata = new DualHornGeometry(paired, { ...params, mouthShape: 'iwata', iwataRatio: 60 });
             const mouth = iwata.section(iwata.mouthPoint);
             let projectedArea = 0;
@@ -963,6 +973,16 @@
                 Math.abs(vertex.y - vertex.z) > 1e-7 ||
                 Math.abs(diagonal.y - Math.hypot(vertex.y, vertex.z)) > 1e-7) {
                 throw new Error('Expansions ou raccord de la coupe diagonale incorrects');
+            }
+            for (const degrees of [0, 30, 45, 70, 90]) {
+                const phi = degrees * Math.PI / 180;
+                const parameter = Math.atan2(Math.sin(phi) / section.vertical, Math.cos(phi) / section.horizontal);
+                const vertex = expanded.vertex(end, parameter);
+                const projected = expanded.project(end, phi);
+                if (Math.abs(projected.x - vertex.x) > 1e-7 ||
+                    Math.abs(projected.y - Math.hypot(vertex.y, vertex.z)) > 1e-7) {
+                    throw new Error(`Coupe directionnelle incorrecte à ${degrees}°`);
+                }
             }
             test15.textContent = '✅ Axes, plans intermédiaires, expansions et raccord 2D/3D vérifiés';
             test15.className = 'success';
