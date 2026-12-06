@@ -52,8 +52,13 @@ function exportShapeDescription() {
             : tr('bouche symétrique', 'symmetric mouth');
     const throat = params.throatShape === 'rectangle'
         ? tr('gorge rectangulaire', 'rectangular throat') : tr('gorge ronde', 'round throat');
-    return tr(`Forme ${params.mouthShape} approximative, ${throat}, coupe ${plane}, ${details}. S et h : calculs de référence, interpolés en diagonale. Non validé pour fabrication.`,
-        `Approximate ${params.mouthShape} shape, ${throat}, ${plane} section, ${details}. S and h: reference calculations, interpolated diagonally. Not validated for manufacturing.`);
+    const model = params.throatShape === 'rectangle' && params.mouthShape === 'rectangle'
+        ? params.geometryModel === 'directional'
+            ? tr(', profils directionnels expérimentaux', ', experimental directional profiles')
+            : tr(', interpolation des deux axes', ', two-axis interpolation')
+        : '';
+    return tr(`Forme ${params.mouthShape} approximative, ${throat}, coupe ${plane}, ${details}${model}. S et h : calculs de référence interpolés. Non validé pour fabrication.`,
+        `Approximate ${params.mouthShape} shape, ${throat}, ${plane} section, ${details}${model}. S and h: interpolated reference calculations. Not validated for manufacturing.`);
 }
 
 /**

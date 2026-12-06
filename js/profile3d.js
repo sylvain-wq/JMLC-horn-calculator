@@ -89,27 +89,27 @@ class HornGeometry {
 }
 
 class DualHornGeometry {
+    static progressFor(points) {
+        let maximum = 0;
+        const first = points[0];
+        const distance = points[points.length - 1].z - first.z;
+        if (!(distance > 0)) throw new RangeError('Distance de profil invalide.');
+        const progress = points.map(point => {
+            maximum = Math.max(maximum, point.angle - first.angle);
+            return maximum + 0.0001 * (point.z - first.z) / distance;
+        });
+        const total = progress[progress.length - 1];
+        return progress.map(value => value / total);
+    }
+
     static pairAxes(horizontal, vertical) {
         if (horizontal.length === vertical.length &&
             horizontal.every((point, index) => point.angle === vertical[index].angle &&
                 point.x === vertical[index].x && point.y === vertical[index].y)) {
             return horizontal.map((point, index) => ({ ...point, vertical: vertical[index] }));
         }
-        const progressFor = points => {
-            let maximum = 0;
-            const first = points[0];
-            const distance = points[points.length - 1].z - first.z;
-            if (!(distance > 0)) throw new RangeError('Distance de profil invalide.');
-            // A small distance component keeps the angular envelope strictly increasing through numerical reversals.
-            const progress = points.map(point => {
-                maximum = Math.max(maximum, point.angle - first.angle);
-                return maximum + 0.0001 * (point.z - first.z) / distance;
-            });
-            const total = progress[progress.length - 1];
-            return progress.map(value => value / total);
-        };
-        const horizontalProgress = progressFor(horizontal);
-        const verticalProgress = progressFor(vertical);
+        const horizontalProgress = DualHornGeometry.progressFor(horizontal);
+        const verticalProgress = DualHornGeometry.progressFor(vertical);
         let index = 0;
         return horizontal.map((point, pointIndex) => {
             const target = horizontalProgress[pointIndex];
@@ -225,6 +225,101 @@ class DualHornGeometry {
             h: blend('h'),
             angle: blend('angle')
         };
+    }
+}
+
+class DirectionalHornGeometry extends DualHornGeometry {
+    constructor(points, params) {
+        super(points, params);
+        if (params.throatShape !== 'rectangle' || params.mouthShape !== 'rectangle') {
+            throw new RangeError('Le modèle directionnel exige une gorge et une bouche rectangulaires.');
+        }
+        const progress = DualHornGeometry.progressFor(points);
+        this.pointProgress = new WeakMap(points.map((point, index) => [point, progress[index]]));
+        const corner = Math.atan2(params.throatHeight, params.throatWidth);
+        const angles = Array.from({ length: 19 }, (_, i) => i * Math.PI / 36);
+        if (!angles.some(angle => Math.abs(angle - corner) < 1e-10)) angles.push(corner);
+        angles.sort((a, b) => a - b);
+        const area = params.throatWidth * params.throatHeight;
+        this.profiles = angles.map(angle => {
+            const radius = this.throatRadius(angle);
+            const calculator = new HornCalculator({
+                ...params, d_throat: 2 * radius, F: area / (radius * radius), planarThroat: true
+            });
+            const result = calculator.calculate();
+            if (!result.success) {
+                throw new Error(`Plan directionnel ${(angle * 180 / Math.PI).toFixed(2)}° : ${result.message}`);
+            }
+            if (calculator.results.some(point => point.y <= 0)) {
+                throw new RangeError(`Le plan directionnel ${(angle * 180 / Math.PI).toFixed(2)}° traverse l’axe.`);
+            }
+            return { angle, points: calculator.results, progress: DualHornGeometry.progressFor(calculator.results), radius };
+        });
+    }
+
+    throatRadius(angle) {
+        const cosine = Math.abs(Math.cos(angle)), sine = Math.abs(Math.sin(angle));
+        return Math.min(cosine < 1e-14 ? Infinity : this.params.throatWidth / (2 * cosine),
+            sine < 1e-14 ? Infinity : this.params.throatHeight / (2 * sine));
+    }
+
+    sampleProfile(profile, progress) {
+        let low = 0, high = profile.progress.length - 1;
+        while (low + 1 < high) {
+            const mid = Math.floor((low + high) / 2);
+            if (profile.progress[mid] < progress) low = mid;
+            else high = mid;
+        }
+        const difference = profile.progress[high] - profile.progress[low];
+        if (!(difference > 0)) throw new RangeError('Progression directionnelle invalide.');
+        const fraction = Math.max(0, Math.min(1, (progress - profile.progress[low]) / difference));
+        const a = profile.points[low], b = profile.points[high];
+        const sample = {};
+        for (const key of ['x', 'y', 'z', 'S', 'h', 'angle']) {
+            sample[key] = a[key] + fraction * (b[key] - a[key]);
+        }
+        return sample;
+    }
+
+    directional(point, angle) {
+        const progress = this.pointProgress.get(point);
+        if (progress === undefined) throw new RangeError('Point directionnel inconnu.');
+        const direction = Math.atan2(Math.abs(Math.sin(angle)), Math.abs(Math.cos(angle)));
+        let upper = 1;
+        while (upper < this.profiles.length - 1 && this.profiles[upper].angle < direction) upper++;
+        const low = this.profiles[upper - 1], high = this.profiles[upper];
+        const fraction = Math.max(0, Math.min(1, (direction - low.angle) / (high.angle - low.angle)));
+        const a = this.sampleProfile(low, progress), b = this.sampleProfile(high, progress);
+        const result = {};
+        for (const key of ['x', 'y', 'z', 'S', 'h', 'angle']) {
+            result[key] = a[key] + fraction * (b[key] - a[key]);
+        }
+        const interpolatedRadius = low.radius + fraction * (high.radius - low.radius);
+        result.y *= this.throatRadius(direction) / interpolatedRadius;
+        return result;
+    }
+
+    vertex(point, angle) {
+        const section = this.section(point);
+        const direction = Math.atan2(section.vertical * Math.sin(angle), section.horizontal * Math.cos(angle));
+        const sample = this.directional(point, direction);
+        const horizontalScale = section.horizontal / Math.abs(point.y);
+        const verticalScale = section.vertical / Math.abs(point.vertical.y);
+        const scale = 1 / Math.hypot(Math.cos(direction) / horizontalScale, Math.sin(direction) / verticalScale);
+        return {
+            x: sample.x,
+            y: sample.y * scale * Math.sin(direction),
+            z: sample.y * scale * Math.cos(direction)
+        };
+    }
+
+    project(point, plane) {
+        const section = this.section(point);
+        const planeAngle = plane === 'horizontal' ? 0 : plane === 'vertical' ? Math.PI / 2 : Math.PI / 4;
+        const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
+        const vertex = this.vertex(point, angle);
+        const reference = this.directional(point, planeAngle);
+        return { ...point, ...reference, x: vertex.x, y: Math.hypot(vertex.y, vertex.z) };
     }
 }
 
