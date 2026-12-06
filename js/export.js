@@ -37,12 +37,17 @@ function exportHasCrossings(selected) {
 }
 
 function exportShapeSuffix() {
-    return hornData.geometry ? `_${hornData.params.mouthShape}_${HornCalculator.sectionIdentifier(hornData.params)}` : '';
+    const params = hornData.exportCalculator.params;
+    if (hornData.geometry) return `_${params.mouthShape}_${HornCalculator.sectionIdentifier(params)}`;
+    return params.sectionAngle ? `_${HornCalculator.sectionIdentifier(params)}` : '';
 }
 
 function exportShapeDescription() {
-    if (!hornData.geometry) return '';
-    const params = hornData.params;
+    const params = hornData.exportCalculator.params;
+    if (!hornData.geometry) {
+        return tr(`Coupe ${params.sectionAngle}° ; profil identique à tous les angles par symétrie circulaire.`,
+            `${params.sectionAngle}° section; profile identical at every angle by circular symmetry.`);
+    }
     const plane = params.sectionPlane === 'custom' ? `${params.sectionAngle}°`
         : params.sectionPlane === 'horizontal' ? tr('horizontale', 'horizontal')
         : params.sectionPlane === 'vertical' ? tr('verticale', 'vertical') : tr('diagonale à 45°', 'diagonal at 45°');
@@ -72,7 +77,7 @@ function exportData(format = 'txt') {
     }
 
     try {
-        const calculator = hornData.calculator;
+        const calculator = hornData.exportCalculator;
         const count = getExportCount();
         let content = '';
         let filename = '';
@@ -114,12 +119,12 @@ function exportAsDXF() {
     }
 
     try {
-        const selected = hornData.calculator.getExportPoints(getExportCount());
+        const selected = hornData.exportCalculator.getExportPoints(getExportCount());
         const points = selected.profile.concat(selected.roll);
         const units = HornCalculator.units(currentUnit);
         
         // En-têtes DXF minimal
-        let dxf = `${hornData.geometry ? `999\n${exportShapeDescription()}\n` : ''}0
+        let dxf = `${hornData.geometry || hornData.exportCalculator.params.sectionAngle ? `999\n${exportShapeDescription()}\n` : ''}0
 SECTION
 2
 HEADER
@@ -182,10 +187,10 @@ function exportAsSVG() {
     }
 
     try {
-        const selected = hornData.calculator.getExportPoints(getExportCount());
+        const selected = hornData.exportCalculator.getExportPoints(getExportCount());
         const points = selected.profile.concat(selected.roll);
         const units = HornCalculator.units(currentUnit);
-        const { minX, maxX, maxY, minY } = hornData.metadata;
+        const { minX, maxX, maxY, minY } = hornData.exportCalculator.metadata;
 
         // Paramètres SVG
         const margin = 50;
@@ -197,7 +202,7 @@ function exportAsSVG() {
 
         let svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${units.fromMm(width)}${units.label}" height="${units.fromMm(height)}${units.label}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-  ${hornData.geometry ? `<desc>${exportShapeDescription()}</desc>` : ''}
+  ${hornData.geometry || hornData.exportCalculator.params.sectionAngle ? `<desc>${exportShapeDescription()}</desc>` : ''}
   <defs>
     <style>
       .profile { fill: none; stroke: #667eea; stroke-width: 1; }
@@ -290,7 +295,7 @@ function copyToClipboard() {
     }
 
     try {
-        const calculator = hornData.calculator;
+        const calculator = hornData.exportCalculator;
         const content = calculator.exportAsText(currentUnit, getExportCount(), currentLanguage);
         
         navigator.clipboard.writeText(content).then(() => {
@@ -315,12 +320,13 @@ function printReport() {
     }
 
     try {
-        const { params, metadata } = hornData;
-        const selected = hornData.calculator.getExportPoints(getExportCount());
+        const calculator = hornData.exportCalculator;
+        const { params, metadata } = calculator;
+        const selected = calculator.getExportPoints(getExportCount());
         const points = selected.profile;
         const units = HornCalculator.units(currentUnit);
-        const total = hornData.points.length + (hornData.calculator.roll ? hornData.calculator.roll.points.length : 0);
-        const digits = !hornData.geometry && params.throatAngleDegrees === undefined && !hornData.calculator.roll &&
+        const total = calculator.results.length + (calculator.roll ? calculator.roll.points.length : 0);
+        const digits = !hornData.geometry && params.throatAngleDegrees === undefined && !calculator.roll &&
             selected.profile.length + selected.roll.length === total ? units.lengthDigits : 9;
         const length = value => units.fromMm(value).toFixed(digits);
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);
@@ -342,7 +348,7 @@ function printReport() {
         <body>
             <h1>${tr('Rapport de horn acoustique JMLC', 'JMLC acoustic horn report')}</h1>
             <p>${tr('Généré le', 'Generated on')}: ${new Date().toLocaleString(currentLanguage === 'en' ? 'en-US' : 'fr-FR')}</p>
-            ${hornData.geometry ? `<p>${exportShapeDescription()}</p>` : ''}
+            ${hornData.geometry || params.sectionAngle ? `<p>${exportShapeDescription()}</p>` : ''}
             
             <h2>${tr("Paramètres d'entrée", 'Input parameters')}</h2>
             <table>
@@ -362,7 +368,7 @@ function printReport() {
                 <tr><td>${tr('Surface de gorge', 'Throat area')}</td><td>${area(metadata.S_throat)} ${units.areaLabel}</td></tr>
                 <tr><td>${tr('Coeff. Flare', 'Flare coefficient')}</td><td>${metadata.m.toFixed(4)}</td></tr>
                 <tr><td>${tr('Rayon de courbure', 'Curvature radius')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${metadata.R === null ? tr('∞ (front plan)', '∞ (flat wavefront)') : `${length(metadata.R)} ${units.label}`}${metadata.verticalAxis ? ` / ${metadata.verticalAxis.R === null ? '∞' : `${length(metadata.verticalAxis.R)} ${units.label}`}` : ''}</td></tr>
-                <tr><td>${tr('Rouleau', 'Roll')}</td><td>${hornData.calculator.roll ? tr('Fermé par un raccord arrondi', 'Closed with a rounded connection') : params.closeRoll ? tr('Raccord indisponible : profil ouvert', 'Connection unavailable: profile open') : tr('Non', 'No')}</td></tr>
+                <tr><td>${tr('Rouleau', 'Roll')}</td><td>${calculator.roll ? tr('Fermé par un raccord arrondi', 'Closed with a rounded connection') : params.closeRoll ? tr('Raccord indisponible : profil ouvert', 'Connection unavailable: profile open') : tr('Non', 'No')}</td></tr>
                 <tr><td>${tr('Dimension hors tout (Y)', 'Overall size (Y)')}</td><td>${length(2 * Math.max(Math.abs(metadata.minY), Math.abs(metadata.maxY)))} ${units.label}</td></tr>
                 <tr><td>${tr('Longueur hors tout (X)', 'Overall length (X)')}</td><td>${length(metadata.maxX - metadata.minX)} ${units.label}</td></tr>
                 <tr><td>${tr('Surface max', 'Maximum area')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${area(metadata.maxSurface)}${metadata.verticalAxis ? ` / ${area(metadata.verticalAxis.maxSurface)}` : ''} ${units.areaLabel}</td></tr>
@@ -390,7 +396,7 @@ function printReport() {
         printContent += `
             </table>
         `;
-        if (hornData.calculator.roll) {
+        if (calculator.roll) {
             printContent += `<h2>${tr('Coordonnées XY du rouleau', 'Roll XY coordinates')}</h2><table><tr><th>x (${units.label})</th><th>y (${units.label})</th></tr>`;
             selected.roll.forEach(point => {
                 printContent += `<tr><td>${length(point.x)}</td><td>${length(point.y)}</td></tr>`;
