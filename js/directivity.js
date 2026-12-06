@@ -47,11 +47,16 @@ class IdealAperture {
     }
 }
 
+const DIRECTIVITY_BANDS = [
+    [127, 0, 0], [255, 0, 0], [255, 192, 0], [255, 255, 153],
+    [204, 255, 255], [153, 204, 255], [51, 102, 255], [0, 85, 204]
+];
+
 function drawDirectivity(canvas, data, title, planeDegrees = 0) {
     const ctx = canvas.getContext('2d');
     const width = canvas.width;
     const height = canvas.height;
-    const left = 64, top = 36, plotWidth = 541, plotHeight = 210;
+    const left = 64, top = 36, plotWidth = 390, plotHeight = 210;
     const minFrequency = data.params.f_co;
     const maxFrequency = 20000;
     const reference = data.referencePoints || data.points;
@@ -70,20 +75,36 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0) {
     ctx.fillStyle = '#0c0e0d';
     ctx.fillRect(0, 0, width, height);
     const image = ctx.createImageData(plotWidth, plotHeight);
-    for (let y = 0; y < plotHeight; y++) {
-        const frequency = frequencyAt(1 - y / (plotHeight - 1));
-        for (let x = 0; x < plotWidth; x++) {
-            const angle = -90 + 180 * x / (plotWidth - 1);
+    for (let x = 0; x < plotWidth; x++) {
+        const frequency = frequencyAt(1 - x / (plotWidth - 1));
+        for (let y = 0; y < plotHeight; y++) {
+            const angle = 90 - 180 * y / (plotHeight - 1);
             const db = IdealAperture.levelDb(frequency, angle, aperture, data.params.c, shape, planeDegrees, heightMm);
-            const intensity = Math.max(0, Math.min(1, (db + 40) / 40));
+            const band = db >= 0 ? 0 : Math.min(DIRECTIVITY_BANDS.length - 1, Math.floor(-db / 2.5));
+            const color = DIRECTIVITY_BANDS[band];
             const offset = (y * plotWidth + x) * 4;
-            image.data[offset] = Math.round(14 + 151 * intensity);
-            image.data[offset + 1] = Math.round(18 + 189 * intensity);
-            image.data[offset + 2] = Math.round(14 + 31 * intensity);
+            image.data[offset] = color[0];
+            image.data[offset + 1] = color[1];
+            image.data[offset + 2] = color[2];
             image.data[offset + 3] = 255;
         }
     }
     ctx.putImageData(image, left, top);
+    ctx.strokeStyle = 'rgba(238, 238, 235, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const frequencyFractions = singleFrequency ? [0.5] : [0, 0.2, 0.4, 0.6, 0.8, 1];
+    for (const fraction of frequencyFractions) {
+        const x = Math.round(left + plotWidth * fraction) + 0.5;
+        ctx.moveTo(x, top);
+        ctx.lineTo(x, top + plotHeight);
+    }
+    for (let angle = 60; angle >= -60; angle -= 30) {
+        const y = Math.round(top + (90 - angle) / 180 * plotHeight) + 0.5;
+        ctx.moveTo(left, y);
+        ctx.lineTo(left + plotWidth, y);
+    }
+    ctx.stroke();
     ctx.strokeStyle = '#6e786c';
     ctx.strokeRect(left, top, plotWidth, plotHeight);
     ctx.fillStyle = '#eeeeeb';
@@ -91,28 +112,30 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0) {
     ctx.textAlign = 'left';
     ctx.fillText(title, left, 22);
     ctx.font = '12px Arial';
-    ctx.textAlign = 'center';
-    for (let angle = -90; angle <= 90; angle += 15) {
-        const x = left + (angle + 90) / 180 * plotWidth;
-        ctx.beginPath();
-        ctx.moveTo(x, top + plotHeight);
-        ctx.lineTo(x, top + plotHeight + 5);
-        ctx.stroke();
-        ctx.fillText(`${angle}°`, x, top + plotHeight + 18);
-    }
-    ctx.fillText(tr('Angle hors axe', 'Off-axis angle'), left + plotWidth / 2, height - 14);
-    ctx.textAlign = 'right';
     const frequencyLabel = frequency => frequency >= 1000
         ? `${Number((frequency / 1000).toPrecision(3))}k`
         : `${Number(frequency.toPrecision(3))}`;
-    if (singleFrequency) {
-        ctx.fillText(`${frequencyLabel(maxFrequency)} Hz`, left - 8, top + plotHeight / 2);
-    } else {
-        for (const fraction of [0, 0.5, 1]) {
-            const y = top + plotHeight * (1 - fraction);
-            ctx.fillText(`${frequencyLabel(frequencyAt(fraction))} Hz`, left - 8, y + 4);
-        }
+    ctx.textAlign = 'center';
+    for (const fraction of frequencyFractions) {
+        ctx.fillText(frequencyLabel(frequencyAt(1 - fraction)), left + plotWidth * fraction, top + plotHeight + 18);
     }
-    canvas.setAttribute('aria-label', `${title} : ${minFrequency}–${maxFrequency} Hz, −90°–90°, ${tr('0 à −40 dB', '0 to −40 dB')}`);
+    ctx.fillText('Hz', left + plotWidth / 2, height - 14);
+    ctx.textAlign = 'right';
+    for (let angle = 90; angle >= -90; angle -= 30) {
+        ctx.fillText(`${Math.abs(angle)}`, left - 8, top + (90 - angle) / 180 * plotHeight + 4);
+    }
+    ctx.textAlign = 'left';
+    ctx.fillText('deg', 6, top + plotHeight / 2 + 4);
+    DIRECTIVITY_BANDS.forEach((color, index) => {
+        const y = top + index * 22;
+        ctx.fillStyle = `rgb(${color.join(',')})`;
+        ctx.fillRect(left + plotWidth + 20, y, 14, 14);
+        ctx.fillStyle = '#eeeeeb';
+        const upper = (-2.5 * index).toFixed(1).replace('-0.0', '0.0');
+        const lower = (-2.5 * (index + 1)).toFixed(1);
+        ctx.fillText(index === DIRECTIVITY_BANDS.length - 1 ? `< ${upper}` : `${upper} / ${lower}`,
+            left + plotWidth + 40, y + 12);
+    });
+    canvas.setAttribute('aria-label', `${title} : ${minFrequency}–${maxFrequency} Hz, 90°–−90°, ${tr('paliers de 2,5 dB', '2.5 dB steps')}`);
     return { width: units.fromMm(aperture), height: units.fromMm(heightMm) };
 }

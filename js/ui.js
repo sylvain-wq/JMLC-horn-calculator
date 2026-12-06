@@ -506,14 +506,34 @@ function displayResults() {
     if (document.getElementById('directivity_tab').classList.contains('active')) updateDirectivity();
 }
 
+let directivityRotation = 0;
+let directivityTimer = null;
+
+function drawRotatingDirectivity() {
+    const fold = directivityRotation % 180;
+    const plane = fold > 90 ? 180 - fold : fold;
+    drawDirectivity(document.getElementById('directivity_diagonal'), hornData,
+        `${tr('Plan en rotation', 'Rotating plane')} : ${directivityRotation}°`, plane);
+}
+
 function updateDirectivity() {
     if (!hornData) return;
     const horizontal = document.getElementById('directivity_horizontal');
     const vertical = document.getElementById('directivity_vertical');
     const aperture = drawDirectivity(horizontal, hornData, tr('Plan horizontal', 'Horizontal plane'));
     drawDirectivity(vertical, hornData, tr('Plan vertical', 'Vertical plane'), 90);
-    drawDirectivity(document.getElementById('directivity_diagonal'), hornData,
-        tr('Plan diagonal à 45°', 'Diagonal plane at 45°'), 45);
+    drawRotatingDirectivity();
+    if (!directivityTimer) {
+        directivityTimer = setInterval(() => {
+            if (!hornData || !document.getElementById('directivity_tab').classList.contains('active')) {
+                clearInterval(directivityTimer);
+                directivityTimer = null;
+                return;
+            }
+            directivityRotation = (directivityRotation + 10) % 360;
+            drawRotatingDirectivity();
+        }, 1000);
+    }
     const units = HornCalculator.units(currentUnit);
     document.getElementById('directivity_aperture').textContent =
         `${tr('Largeur équivalente', 'Equivalent width')} : ${aperture.width.toFixed(currentUnit === 'in' ? 4 : 2)} ${units.label}` +
