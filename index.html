@@ -127,7 +127,13 @@
                             <option value="horizontal">Horizontale</option>
                             <option value="vertical">Verticale</option>
                             <option value="diagonal">Diagonale à 45°</option>
+                            <option value="custom" hidden>Angle personnalisé</option>
                         </select>
+                        <div id="section_angle_settings" hidden>
+                            <label for="section_angle">Angle de coupe : <output id="section_angle_val" for="section_angle">0</output>°</label>
+                            <input type="range" id="section_angle" min="0" max="90" value="0" step="1">
+                            <small>0° : horizontal ; 90° : vertical.</small>
+                        </div>
                         <small id="geometry_note" hidden>Géométrie approximative non validée acoustiquement ni pour fabrication. Les valeurs S et h sont celles des calculs de référence ; les exports XY contiennent uniquement la coupe sélectionnée, pas un modèle 3D.</small>
                     </div>
                     <div id="shape_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
@@ -259,11 +265,11 @@
         </div>
     </div>
     
-    <script src="js/calculator.js?v=directional1"></script>
-    <script src="js/profile3d.js?v=directional1"></script>
+    <script src="js/calculator.js?v=sectionangle1"></script>
+    <script src="js/profile3d.js?v=sectionangle1"></script>
     <script src="js/directivity.js?v=directional1"></script>
-    <script src="js/i18n.js?v=sortie1"></script>
-    <script src="js/ui.js?v=directional1"></script>
-    <script src="js/export.js?v=directional1"></script>
+    <script src="js/i18n.js?v=sectionangle1"></script>
+    <script src="js/ui.js?v=sectionangle1"></script>
+    <script src="js/export.js?v=sectionangle1"></script>
 </body>
 </html>

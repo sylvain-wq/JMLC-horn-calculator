@@ -762,6 +762,28 @@
                 Math.abs(square.project(points[2], 'diagonal').y - 200 * Math.SQRT2) > 1e-8) {
                 throw new Error('Transition de la gorge ronde à la bouche carrée incorrecte');
             }
+            const iwata = new HornGeometry(points, { mouthShape: 'iwata', d_throat: 50.8, iwataRatio: 60 });
+            for (const geometry of [square, rect, iwata]) {
+                for (const degrees of [0, 25, 45, 70, 90]) {
+                    const phi = degrees * Math.PI / 180;
+                    const section = geometry.section(points[2]);
+                    const vertexAngle = Math.atan2(Math.sin(phi) / section.vertical, Math.cos(phi) / section.horizontal);
+                    const vertex = geometry.vertex(points[2], vertexAngle);
+                    const projected = geometry.project(points[2], phi);
+                    if (Math.abs(projected.x - vertex.x) > 1e-8 ||
+                        Math.abs(projected.y - Math.hypot(vertex.y, vertex.z)) > 1e-8 ||
+                        Math.abs(Math.atan2(vertex.y, vertex.z) - phi) > 1e-8) {
+                        throw new Error(`Coupe ${degrees}° incohérente avec la surface 3D`);
+                    }
+                    if ([0, 45, 90].includes(degrees)) {
+                        const plane = degrees === 0 ? 'horizontal' : degrees === 45 ? 'diagonal' : 'vertical';
+                        const preset = geometry.project(points[2], plane);
+                        if (Math.abs(projected.x - preset.x) > 1e-8 || Math.abs(projected.y - preset.y) > 1e-8) {
+                            throw new Error(`Coupe ${degrees}° différente du plan prédéfini`);
+                        }
+                    }
+                }
+            }
             const horizontal = IdealAperture.levelDb(1000, 30, 480, 344, 'rectangle', 0, 280);
             const vertical = IdealAperture.levelDb(1000, 30, 480, 344, 'rectangle', 90, 280);
             const diagonal = IdealAperture.levelDb(1000, 30, 480, 344, 'rectangle', 45, 280);
