@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comparaison des coupes du pavillon JMLC</title>
+    <style>
+        body { max-width: 1050px; margin: 2rem auto; padding: 0 1rem; font: 16px/1.5 sans-serif; color: #e8eee8; background: #171b19; }
+        h1, h2 { color: #d3f550; }
+        .note { padding: 1rem; border-left: 4px solid #d3f550; background: #253024; }
+        .error { color: #ff9e9e; }
+        svg { width: 100%; height: auto; background: #101411; }
+        svg text { fill: #d6dfd5; font: 12px sans-serif; }
+        svg .grid { stroke: #3a493e; stroke-width: 1; }
+        svg .line { fill: none; stroke: #d3f550; stroke-width: 2.5; }
+        svg .dot { fill: #d3f550; }
+        svg .directional { fill: none; stroke: #61cfff; stroke-width: 3; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { padding: .35rem .6rem; border-bottom: 1px solid #425047; text-align: right; }
+        th:first-child, td:first-child { text-align: left; }
+        details { margin: 1rem 0; }
+        code { color: #d3f550; }
+    </style>
+</head>
+<body>
+    <h1>Comparaison des coupes autour du pavillon</h1>
+    <p>Cas étudié : 800 Hz, vitesse 344 m/s, gorge rectangulaire 1 × 5 po
+       (25,4 × 127 mm), angle initial 0°, bouche rectangulaire, expansions
+       100 % / 100 %, repli 360°, sans rouleau. Longueur de référence de
+       l'application : 153 mm.</p>
+    <p class="note"><strong>Ce graphique ne mesure pas une précision acoustique.</strong>
+       Le tableur fournit une loi de surface et une récurrence pour un profil,
+       mais aucune solution de référence pour une gorge rectangulaire en 3D.
+       Les écarts comparent l'application à une extension directionnelle
+       hypothétique du tableur, décrite ci-dessous. Un faible écart ne prouve
+       pas la validité physique du pavillon.</p>
+    <div id="results" role="status">Calcul de la comparaison…</div>
+    <section id="report" hidden>
+        <h2>Écart géométrique par angle de coupe</h2>
+        <p>Vert : interpolation des deux axes ; bleu : mode directionnel
+           expérimental. 0° = horizontal ; 90° = vertical. À chaque angle, l'écart est la
+           distance quadratique moyenne entre 201 paires de points, rapportée
+           à la distance Z finale de la référence de cette coupe. Plus l'écart
+           est faible, plus les deux constructions choisies sont proches.</p>
+        <svg id="chart" viewBox="0 0 960 360" role="img"
+             aria-label="Écart géométrique relatif en fonction de la rotation autour de l'axe du pavillon"></svg>
+        <div id="summary"></div>
+        <details>
+            <summary>Voir les 73 résultats, tous les 5°</summary>
+            <table>
+                <thead><tr><th>Plan</th><th>Deux axes RMS (mm)</th><th>Deux axes (%)</th><th>Directionnel RMS (mm)</th><th>Directionnel (%)</th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </details>
+        <h2>Méthode et limites</h2>
+        <p>Le classeur <em>200Hz example.xls</em>, feuille « Horn calulation »,
+           utilise <code>S(z) = S₀ [cosh(mz/2000) + T sinh(mz/2000)]²</code>,
+           <code>h = √(S/F)</code> et <code>m = 4πf/c</code>. Avec l'angle
+           initial imposé à 0°, l'application utilise T = 0. La surface de
+           gorge est 25,4 × 127 = 3 225,8 mm².</p>
+        <p>Pour construire une référence directionnelle <em>hypothétique</em>,
+           on prend pour chaque plan le rayon d'intersection de sa direction
+           avec la gorge rectangulaire : <code>r₀ = min((W/2)/|cos φ|,
+           (H/2)/|sin φ|)</code>, puis <code>Fφ = S₀/r₀²</code>. La récurrence
+           du tableur est appliquée séparément à chaque plan, avec départ
+           plan <code>(x, y) = (0, r₀)</code>, T = 0 et un pas de 0,03825 mm.
+           Le départ plan, ces facteurs directionnels et le prolongement
+           jusqu'à 360° sont des adaptations, pas des résultats fournis par
+           le classeur. Les deux axes ont été vérifiés à plusieurs distances
+           dans une copie en mémoire du classeur, sans l'enregistrer.</p>
+        <p>Les points sont appariés par progression normalisée de l'angle de
+           repli, avec une enveloppe croissante et un terme de distance de
+           0,0001 rad pour gérer les inversions numériques, comme dans le
+           raccord de l'application. Pour l'application, cette progression
+           est celle de son profil horizontal raccordé ; elle n'est pas
+           nécessairement l'angle de la tangente de chaque coupe intermédiaire.
+           Les distances Z des deux constructions
+           peuvent donc différer : ce ne sont pas forcément des points d'un
+           même front d'onde. Le dénominateur est Z final de la référence,
+           non la dimension locale, pour éviter une division par zéro.
+           L'écart maximal est pris parmi les 201 points échantillonnés.
+           Un contrôle à 401 points aux plans 0°, 45°, 50° et 90° modifie
+           les écarts relatifs de moins de 0,02 point de pourcentage.</p>
+        <p>La comparaison utilise la géométrie analytique de l'application,
+           avant discrétisation de l'affichage 3D. Elle ne démontre ni
+           l'absence de croisements, ni la validité des fronts d'onde,
+           ni la directivité, ni la conformité pour fabrication.</p>
+        <p>Le mode directionnel a été construit pour suivre cette même
+           référence hypothétique. Sa courbe basse confirme cet accord
+           numérique pour ce cas ; ce n'est pas une validation indépendante
+           de l'hypothèse physique.</p>
+        <p>Ce rapport utilise les fichiers de calcul locaux de l'application :
+           si ceux-ci changent, les résultats seront recalculés à l'ouverture.</p>
+    </section>
+    <script src="../js/calculator.js"></script>
+    <script src="../js/profile3d.js"></script>
+    <script>
+        const status = document.getElementById('results');
+
+        function referenceProfile(phi, dz, k) {
+            const cosine = Math.abs(Math.cos(phi));
+            const sine = Math.abs(Math.sin(phi));
+            const r0 = Math.min(cosine < 1e-14 ? Infinity : 12.7 / cosine,
+                sine < 1e-14 ? Infinity : 63.5 / sine);
+            const points = [{ x: 0, y: r0, z: 0, angle: 0 }];
+            let x = 0, y = r0, angle = 0, sumArches = 0;
+            for (let i = 1; i <= 50000; i++) {
+                const z = i * dz;
+                const h = r0 * Math.cosh(k * z);
+                sumArches += dz * angle;
+                angle += h - sumArches - r0;
+                x += dz * Math.cos(angle);
+                y += dz * Math.sin(angle);
+                const previous = points[points.length - 1];
+                if (![x, y, angle, h].every(Number.isFinite)) {
+                    throw new Error('Dépassement numérique dans la référence.');
+                }
+                if (angle >= 2 * Math.PI) {
+                    const t = (2 * Math.PI - previous.angle) / (angle - previous.angle);
+                    points.push({
+                        x: previous.x + t * (x - previous.x),
+                        y: previous.y + t * (y - previous.y),
+                        z: previous.z + t * (z - previous.z),
+                        angle: 2 * Math.PI
+                    });
+                    return points;
+                }
+                points.push({ x, y, z, angle });
+            }
+            throw new Error('La référence n’atteint pas 360°.');
+        }
+
+        function progress(points) {
+            const first = points[0];
+            const distance = points[points.length - 1].z - first.z;
+            if (!(distance > 0)) throw new Error('Distance de référence invalide.');
+            let maximum = 0;
+            const values = points.map(point => {
+                maximum = Math.max(maximum, point.angle - first.angle);
+                return maximum + 0.0001 * (point.z - first.z) / distance;
+            });
+            const total = values[values.length - 1];
+            return values.map(value => value / total);
+        }
+
+        function sample(points, values, t) {
+            let lo = 0, hi = values.length - 1;
+            while (lo + 1 < hi) {
+                const mid = Math.floor((lo + hi) / 2);
+                if (values[mid] < t) lo = mid;
+                else hi = mid;
+            }
+            const width = values[hi] - values[lo];
+            if (!(width > 0)) throw new Error('Progression non strictement croissante.');
+            return { a: points[lo], b: points[hi], fraction: (t - values[lo]) / width };
+        }
+
+        function interpolated(a, b, t) {
+            return a + (b - a) * t;
+        }
+
+        function compare(points, geometry, appProgress, phi, dz, k) {
+            const reference = referenceProfile(phi, dz, k);
+            const refProgress = progress(reference);
+            const length = reference[reference.length - 1].z;
+            let sumSquared = 0, maximum = 0;
+            for (let i = 0; i <= 200; i++) {
+                const t = i / 200;
+                const app = sample(points, appProgress, t);
+                const ref = sample(reference, refProgress, t);
+                function vertex(point) {
+                    const section = geometry.section(point);
+                    const parameter = Math.atan2(Math.sin(phi) / section.vertical,
+                        Math.cos(phi) / section.horizontal);
+                    const v = geometry.vertex(point, parameter);
+                    return { x: v.x, y: Math.hypot(v.y, v.z) };
+                }
+                const a = vertex(app.a), b = vertex(app.b);
+                const x = interpolated(a.x, b.x, app.fraction);
+                const y = interpolated(a.y, b.y, app.fraction);
+                const refX = interpolated(ref.a.x, ref.b.x, ref.fraction);
+                const refY = interpolated(ref.a.y, ref.b.y, ref.fraction);
+                const error = Math.hypot(x - refX, y - refY);
+                sumSquared += error * error;
+                maximum = Math.max(maximum, error);
+            }
+            const rms = Math.sqrt(sumSquared / 201);
+            return { degrees: Math.round(phi * 180 / Math.PI), rms, percent: 100 * rms / length, maximum };
+        }
+
+        function drawChart(results, directional) {
+            const svg = document.getElementById('chart');
+            const ns = 'http://www.w3.org/2000/svg';
+            const left = 65, top = 25, width = 870, height = 265;
+            const max = Math.max(1, Math.ceil(Math.max(...results.map(row => row.percent)) / 5) * 5);
+            function element(name, attributes, text) {
+                const item = document.createElementNS(ns, name);
+                for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
+                if (text !== undefined) item.textContent = text;
+                svg.appendChild(item);
+            }
+            for (let i = 0; i <= 5; i++) {
+                const y = top + height * i / 5;
+                element('line', { x1: left, y1: y, x2: left + width, y2: y, class: 'grid' });
+                element('text', { x: left - 8, y: y + 4, 'text-anchor': 'end' }, (max * (1 - i / 5)).toFixed(1));
+            }
+            for (let degrees = 0; degrees <= 360; degrees += 45) {
+                const x = left + width * degrees / 360;
+                element('line', { x1: x, y1: top, x2: x, y2: top + height, class: 'grid' });
+                element('text', { x, y: top + height + 20, 'text-anchor': 'middle' }, `${degrees}°`);
+            }
+            const positions = results.map(row => ({
+                x: left + width * row.degrees / 360,
+                y: top + height * (1 - row.percent / max)
+            }));
+            element('polyline', { points: positions.map(p => `${p.x},${p.y}`).join(' '), class: 'line' });
+            positions.forEach(p => element('circle', { cx: p.x, cy: p.y, r: 2, class: 'dot' }));
+            const other = directional.map(row => ({
+                x: left + width * row.degrees / 360,
+                y: top + height * (1 - row.percent / max)
+            }));
+            element('polyline', { points: other.map(p => `${p.x},${p.y}`).join(' '), class: 'directional' });
+            element('text', { x: 5, y: 17 }, 'Écart RMS / Z final (%)');
+            element('text', { x: 500, y: 342, 'text-anchor': 'middle' }, 'Rotation du plan autour de l’axe');
+        }
+
+        try {
+            const params = {
+                c: 344, f_co: 800, d_throat: 25.4, T: 1, F: 20,
+                throatShape: 'rectangle', throatWidth: 25.4, throatHeight: 127,
+                mouthShape: 'rectangle', horizontalExpansion: 100, verticalExpansion: 100,
+                L_max: 153, turnAngleDegrees: 360, throatAngleDegrees: 0, closeRoll: false
+            };
+            const axes = HornCalculator.axisParameters(params).map(p => {
+                const calculator = new HornCalculator(p);
+                const result = calculator.calculate();
+                if (!result.success) throw new Error(result.message);
+                return calculator;
+            });
+            const points = DualHornGeometry.pairAxes(axes[0].results, axes[1].results);
+            const geometry = new DualHornGeometry(points, params);
+            const directionalGeometry = new DirectionalHornGeometry(points, params);
+            const appProgress = progress(points);
+            const results = [], directionalResults = [];
+            for (let degrees = 0; degrees <= 360; degrees += 5) {
+                results.push(compare(points, geometry, appProgress, degrees * Math.PI / 180,
+                    axes[0].metadata.delta_z, axes[0].metadata.m / 2000));
+                directionalResults.push(compare(points, directionalGeometry, appProgress, degrees * Math.PI / 180,
+                    axes[0].metadata.delta_z, axes[0].metadata.m / 2000));
+            }
+            const betweenPlanes = [];
+            for (let degrees = 2.5; degrees < 90; degrees += 5) {
+                const row = compare(points, directionalGeometry, appProgress, degrees * Math.PI / 180,
+                    axes[0].metadata.delta_z, axes[0].metadata.m / 2000);
+                row.degrees = degrees;
+                betweenPlanes.push(row);
+            }
+            const largestBetween = betweenPlanes.reduce((a, b) => b.percent > a.percent ? b : a);
+            const largest = results.reduce((a, b) => b.percent > a.percent ? b : a);
+            const largestDirectional = directionalResults.reduce((a, b) => b.percent > a.percent ? b : a);
+            document.getElementById('summary').textContent =
+                `Écart relatif maximal échantillonné : deux axes ${largest.percent.toFixed(3)} % ; ` +
+                `directionnel ${largestDirectional.percent.toFixed(3)} % ` +
+                `(${largestDirectional.rms.toFixed(3)} mm RMS). ` +
+                `Entre les plans calculés, contrôle à mi-pas dans le premier quadrant : ` +
+                `${largestBetween.percent.toFixed(3)} % à ${largestBetween.degrees}°.`;
+            const tbody = document.getElementById('rows');
+            for (let index = 0; index < results.length; index++) {
+                const row = results[index], directional = directionalResults[index];
+                const tr = document.createElement('tr');
+                for (const value of [`${row.degrees}°`, row.rms.toFixed(3), row.percent.toFixed(3),
+                    directional.rms.toFixed(3), directional.percent.toFixed(3)]) {
+                    const cell = document.createElement('td');
+                    cell.textContent = value;
+                    tr.appendChild(cell);
+                }
+                tbody.appendChild(tr);
+            }
+            drawChart(results, directionalResults);
+            document.getElementById('report').hidden = false;
+            status.textContent = 'Comparaison calculée pour 73 plans, de 0° à 360°.';
+        } catch (error) {
+            status.className = 'error';
+            status.textContent = `Calcul impossible : ${error.message}`;
+        }
+    </script>
+</body>
+</html>
