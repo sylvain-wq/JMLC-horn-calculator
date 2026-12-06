@@ -100,7 +100,7 @@
                                 <label for="flange_thickness">Épaisseur de la flange (<span class="length-unit">mm</span>)</label>
                                 <input type="number" id="flange_thickness" min="0.01" max="20000" value="10" step="any" disabled>
                             </div>
-                            <div class="form-group">
+                            <div class="form-group" id="bolt_round_pattern_settings">
                                 <label for="bolt_pattern">Perçage de fixation</label>
                                 <select id="bolt_pattern" disabled>
                                     <option value="none">Aucun trou</option>
@@ -109,6 +109,13 @@
                                     <option value="jbl4">JBL / EV 2″ — 4 trous, cercle 101,6 mm (1/4″)</option>
                                     <option value="ev4">EV 1,3″ — 4 trous, cercle 88,9 mm (1/4″)</option>
                                     <option value="custom">Sur mesure</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="bolt_rect_pattern_settings" hidden>
+                                <label for="bolt_rect_pattern">Perçage de fixation</label>
+                                <select id="bolt_rect_pattern" disabled>
+                                    <option value="none">Aucun trou</option>
+                                    <option value="axes">Sur mesure</option>
                                 </select>
                             </div>
                             <div id="bolt_settings" hidden>
@@ -123,12 +130,23 @@
                                         <small>De 1 à 100 trous, répartis uniformément sur le cercle.</small>
                                     </div>
                                 </div>
+                                <div id="bolt_axis_settings" hidden>
+                                    <div class="form-group">
+                                        <label for="bolt_offset_x">Décalage horizontal depuis le centre (±X, <span class="length-unit">mm</span>)</label>
+                                        <input type="number" id="bolt_offset_x" min="0.01" max="20000" step="any" value="40" disabled>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="bolt_offset_y">Décalage vertical depuis le centre (±Y, <span class="length-unit">mm</span>)</label>
+                                        <input type="number" id="bolt_offset_y" min="0.01" max="20000" step="any" value="30" disabled>
+                                        <small>Quatre trous : gauche, droite, haut et bas, mesurés depuis le centre de la flange.</small>
+                                    </div>
+                                </div>
                                 <div class="form-group">
                                     <label for="bolt_diameter">Diamètre des trous traversants (<span class="length-unit">mm</span>)</label>
                                     <input type="number" id="bolt_diameter" min="0.01" max="100" step="any" value="6.6" disabled>
                                     <small>Trous lisses, non filetés. Vérifiez le diamètre et la compatibilité avec votre moteur.</small>
                                 </div>
-                                <div class="form-group">
+                                <div class="form-group" id="bolt_rotation_settings">
                                     <label for="bolt_rotation">Rotation des trous : <span id="bolt_rotation_value">0</span>°</label>
                                     <input type="range" id="bolt_rotation" min="0" max="90" value="0" step="1" disabled>
                                 </div>
@@ -386,10 +404,10 @@
         </svg>
     </template>
     <script src="js/calculator.js?v=flange7"></script>
-    <script src="js/profile3d.js?v=custombolt1"></script>
+    <script src="js/profile3d.js?v=boltaxis1"></script>
     <script src="js/directivity.js?v=bands4"></script>
-    <script src="js/i18n.js?v=mouse2"></script>
-    <script src="js/ui.js?v=flangerear2"></script>
+    <script src="js/i18n.js?v=boltaxis1"></script>
+    <script src="js/ui.js?v=boltaxis1"></script>
     <script src="js/export.js?v=rollmerge1"></script>
     <script src="js/step-export.js?v=bolts1"></script>
     <script src="js/help.js?v=guide1"></script>

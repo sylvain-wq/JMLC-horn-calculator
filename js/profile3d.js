@@ -354,6 +354,11 @@ class MountingFlange {
         this.end = [];
         this.holes = [];
         let maxBoreRadius = 0;
+        let maxBoreHorizontal = 0, maxBoreVertical = 0;
+        const recordBore = vertex => {
+            maxBoreHorizontal = Math.max(maxBoreHorizontal, Math.abs(vertex.z));
+            maxBoreVertical = Math.max(maxBoreVertical, Math.abs(vertex.y));
+        };
         const sides = 48;
         for (let j = 0; j < sides; j++) {
             const angle = 2 * Math.PI * j / sides;
@@ -362,6 +367,7 @@ class MountingFlange {
             };
             const start = vertex(points[0]);
             maxBoreRadius = Math.max(maxBoreRadius, Math.hypot(start.y, start.z));
+            recordBore(start);
             if (Math.abs(start.x - this.x) > 1e-7 || !this.contains(start)) {
                 throw new RangeError('La flange doit entourer la gorge et son profil sur toute son épaisseur.');
             }
@@ -379,10 +385,12 @@ class MountingFlange {
                         z: previous.z + fraction * (current.z - previous.z)
                     };
                     maxBoreRadius = Math.max(maxBoreRadius, Math.hypot(end.y, end.z));
+                    recordBore(end);
                     break;
                 }
                 if (!this.contains(current)) break;
                 maxBoreRadius = Math.max(maxBoreRadius, Math.hypot(current.y, current.z));
+                recordBore(current);
                 previous = current;
             }
             if (!end || !this.contains(end)) {
@@ -391,27 +399,51 @@ class MountingFlange {
             this.end.push(end);
         }
         if (boltPattern) {
-            const preset = boltPattern.name === 'custom' ? boltPattern : MountingFlange.boltPatterns[boltPattern.name];
             const diameter = boltPattern.diameter;
-            const rotation = boltPattern.rotation;
-            if (!preset || !Number.isFinite(preset.circle) || preset.circle <= 0 ||
-                !Number.isInteger(preset.count) || preset.count < 1 || preset.count > 100 ||
-                !Number.isFinite(diameter) || diameter <= 0 ||
-                !Number.isFinite(rotation) || rotation < 0 || rotation > 90) {
+            if (!Number.isFinite(diameter) || diameter <= 0) {
                 throw new RangeError('Dimensions ou rotation des trous invalides.');
             }
-            const radius = diameter / 2, circleRadius = preset.circle / 2;
-            if (circleRadius - radius <= maxBoreRadius ||
-                (preset.count > 1 && 2 * circleRadius * Math.sin(Math.PI / preset.count) <= diameter)) {
-                throw new RangeError('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge.');
+            const radius = diameter / 2;
+            let holes;
+            if (boltPattern.name === 'axes') {
+                const { offsetX, offsetY } = boltPattern;
+                if (shape !== 'rectangle' || !Number.isFinite(offsetX) || offsetX <= 0 ||
+                    !Number.isFinite(offsetY) || offsetY <= 0) {
+                    throw new RangeError('Dimensions ou rotation des trous invalides.');
+                }
+                if (offsetX - radius <= maxBoreHorizontal || offsetY - radius <= maxBoreVertical ||
+                    Math.hypot(offsetX, offsetY) <= diameter) {
+                    throw new RangeError('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge.');
+                }
+                holes = [
+                    { y: 0, z: offsetX, radius }, { y: 0, z: -offsetX, radius },
+                    { y: offsetY, z: 0, radius }, { y: -offsetY, z: 0, radius }
+                ];
+            } else {
+                const preset = boltPattern.name === 'custom' ? boltPattern : MountingFlange.boltPatterns[boltPattern.name];
+                const rotation = boltPattern.rotation;
+                if (!preset || !Number.isFinite(preset.circle) || preset.circle <= 0 ||
+                    !Number.isInteger(preset.count) || preset.count < 1 || preset.count > 100 ||
+                    !Number.isFinite(rotation) || rotation < 0 || rotation > 90) {
+                    throw new RangeError('Dimensions ou rotation des trous invalides.');
+                }
+                const circleRadius = preset.circle / 2;
+                if (circleRadius - radius <= maxBoreRadius ||
+                    (preset.count > 1 && 2 * circleRadius * Math.sin(Math.PI / preset.count) <= diameter)) {
+                    throw new RangeError('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge.');
+                }
+                holes = Array.from({ length: preset.count }, (_, i) => {
+                    const angle = rotation * Math.PI / 180 + 2 * Math.PI * i / preset.count;
+                    return { y: circleRadius * Math.sin(angle), z: circleRadius * Math.cos(angle), radius };
+                });
             }
-            for (let i = 0; i < preset.count; i++) {
-                const angle = rotation * Math.PI / 180 + 2 * Math.PI * i / preset.count;
-                const hole = { y: circleRadius * Math.sin(angle), z: circleRadius * Math.cos(angle), radius };
+            for (const hole of holes) {
                 const inside = shape === 'round'
                     ? Math.hypot(hole.y, hole.z) + radius < width / 2
                     : Math.abs(hole.y) + radius < height / 2 && Math.abs(hole.z) + radius < width / 2;
-                if (!inside) throw new RangeError('Les trous dépassent de la flange : augmentez ses dimensions ou changez la rotation.');
+                if (!inside) throw new RangeError(boltPattern.name === 'axes'
+                    ? 'Les trous dépassent de la flange : augmentez ses dimensions ou réduisez les décalages.'
+                    : 'Les trous dépassent de la flange : augmentez ses dimensions ou changez la rotation.');
                 this.holes.push(hole);
             }
         }

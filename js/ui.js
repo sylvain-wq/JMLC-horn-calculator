@@ -173,8 +173,10 @@ function updateMouthShapeSettings() {
 function updateFlangeSettings() {
     const enabled = document.getElementById('flange_enabled').checked;
     const rectangular = document.querySelector('input[name="throat_shape"]:checked').value === 'rectangle';
-    const boltEnabled = enabled && document.getElementById('bolt_pattern').value !== 'none';
-    const boltCustom = boltEnabled && document.getElementById('bolt_pattern').value === 'custom';
+    const pattern = document.getElementById(rectangular ? 'bolt_rect_pattern' : 'bolt_pattern').value;
+    const boltEnabled = enabled && pattern !== 'none';
+    const boltCustom = boltEnabled && !rectangular && pattern === 'custom';
+    const boltAxes = boltEnabled && rectangular && pattern === 'axes';
     document.getElementById('flange_settings').hidden = !enabled;
     document.getElementById('flange_export_warning').hidden = !enabled;
     document.getElementById('flange_round_settings').hidden = rectangular;
@@ -183,13 +185,20 @@ function updateFlangeSettings() {
     document.getElementById('flange_width').disabled = !enabled || !rectangular;
     document.getElementById('flange_height').disabled = !enabled || !rectangular;
     document.getElementById('flange_thickness').disabled = !enabled;
-    document.getElementById('bolt_pattern').disabled = !enabled;
+    document.getElementById('bolt_round_pattern_settings').hidden = rectangular;
+    document.getElementById('bolt_rect_pattern_settings').hidden = !rectangular;
+    document.getElementById('bolt_pattern').disabled = !enabled || rectangular;
+    document.getElementById('bolt_rect_pattern').disabled = !enabled || !rectangular;
     document.getElementById('bolt_settings').hidden = !boltEnabled;
     document.getElementById('bolt_custom_settings').hidden = !boltCustom;
     document.getElementById('bolt_circle').disabled = !boltCustom;
     document.getElementById('bolt_count').disabled = !boltCustom;
+    document.getElementById('bolt_axis_settings').hidden = !boltAxes;
+    document.getElementById('bolt_offset_x').disabled = !boltAxes;
+    document.getElementById('bolt_offset_y').disabled = !boltAxes;
     document.getElementById('bolt_diameter').disabled = !boltEnabled;
-    document.getElementById('bolt_rotation').disabled = !boltEnabled;
+    document.getElementById('bolt_rotation_settings').hidden = rectangular;
+    document.getElementById('bolt_rotation').disabled = !boltEnabled || rectangular;
     document.getElementById('bolt_rotation_value').textContent = document.getElementById('bolt_rotation').value;
 }
 
@@ -216,7 +225,8 @@ function changeLengthUnit(unit) {
         ['height_throat', 0.01, 500], ['max_length', 0.01, 20000],
         ['flange_diameter', 0.01, 20000], ['flange_width', 0.01, 20000],
         ['flange_height', 0.01, 20000], ['flange_thickness', 0.01, 20000],
-        ['bolt_diameter', 0.01, 100], ['bolt_circle', 0.01, 20000]]) {
+        ['bolt_diameter', 0.01, 100], ['bolt_circle', 0.01, 20000],
+        ['bolt_offset_x', 0.01, 20000], ['bolt_offset_y', 0.01, 20000]]) {
         const field = document.getElementById(id);
         const value = field.value === '' ? null : oldUnits.toMm(Number(field.value));
         field.min = newUnits.fromMm(min);
@@ -345,8 +355,11 @@ function calculateHorn() {
             const flangeFields = params.throatShape === 'round'
                 ? ['flange_diameter', 'flange_thickness']
                 : ['flange_width', 'flange_height', 'flange_thickness'];
-            if (document.getElementById('bolt_pattern').value !== 'none') flangeFields.push('bolt_diameter', 'bolt_rotation');
-            if (document.getElementById('bolt_pattern').value === 'custom' &&
+            const rectangular = params.throatShape === 'rectangle';
+            const pattern = document.getElementById(rectangular ? 'bolt_rect_pattern' : 'bolt_pattern').value;
+            if (pattern !== 'none') flangeFields.push('bolt_diameter', ...(rectangular
+                ? ['bolt_offset_x', 'bolt_offset_y'] : ['bolt_rotation']));
+            if (!rectangular && pattern === 'custom' &&
                 ['bolt_circle', 'bolt_count'].some(id => {
                     const field = document.getElementById(id);
                     return field.value === '' || !field.validity.valid || !Number.isFinite(field.valueAsNumber);
@@ -461,11 +474,13 @@ function calculateHorn() {
                     throw new RangeError(tr('La flange doit être plus grande que la gorge.',
                         'The flange must be larger than the throat.'));
                 }
-                const pattern = document.getElementById('bolt_pattern').value;
+                const pattern = document.getElementById(rectangular ? 'bolt_rect_pattern' : 'bolt_pattern').value;
                 const bolts = pattern === 'none' ? null : {
                     name: pattern, diameter: value('bolt_diameter'),
-                    rotation: document.getElementById('bolt_rotation').valueAsNumber,
-                    ...(pattern === 'custom' ? {
+                    ...(rectangular ? {
+                        offsetX: value('bolt_offset_x'), offsetY: value('bolt_offset_y')
+                    } : { rotation: document.getElementById('bolt_rotation').valueAsNumber }),
+                    ...(!rectangular && pattern === 'custom' ? {
                         circle: value('bolt_circle'),
                         count: document.getElementById('bolt_count').valueAsNumber
                     } : {})
@@ -1197,6 +1212,8 @@ function resetForm() {
     document.getElementById('flange_height').value = units.fromMm(75);
     document.getElementById('flange_thickness').value = units.fromMm(10);
     document.getElementById('bolt_circle').value = units.fromMm(76);
+    document.getElementById('bolt_offset_x').value = units.fromMm(40);
+    document.getElementById('bolt_offset_y').value = units.fromMm(30);
     document.getElementById('bolt_diameter').value = units.fromMm(6.6);
     document.getElementById('wall_thickness').value = 0;
     document.getElementById('wall_thickness_error').hidden = true;
@@ -1293,6 +1310,7 @@ document.addEventListener('DOMContentLoaded', () => {
             HornCalculator.units(currentUnit).fromMm(pattern.clearance);
         updateFlangeSettings();
     });
+    document.getElementById('bolt_rect_pattern').addEventListener('input', updateFlangeSettings);
     document.getElementById('bolt_rotation').addEventListener('input', updateFlangeSettings);
     document.getElementById('section_plane').addEventListener('input', () => {
         updateSectionAngleFromPlane();
