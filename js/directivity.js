@@ -24,11 +24,12 @@ class IdealAperture {
         return sign * Math.sqrt(2 / (Math.PI * x)) * (p * Math.cos(phase) - q * Math.sin(phase));
     }
 
-    static levelDb(frequency, angleDegrees, apertureMm, speed, shape, planeDegrees = 0) {
+    static levelDb(frequency, angleDegrees, apertureMm, speed, shape, planeDegrees = 0, heightMm = apertureMm) {
         if (!Number.isFinite(frequency) || frequency <= 0 ||
             !Number.isFinite(angleDegrees) || Math.abs(angleDegrees) > 90 ||
             !Number.isFinite(apertureMm) || apertureMm <= 0 ||
-            !Number.isFinite(speed) || speed <= 0 || (shape !== 'round' && shape !== 'square') ||
+            !Number.isFinite(speed) || speed <= 0 || !['round', 'square', 'rectangle'].includes(shape) ||
+            !Number.isFinite(heightMm) || heightMm <= 0 ||
             !Number.isFinite(planeDegrees) || planeDegrees < 0 || planeDegrees > 90) {
             throw new RangeError('Invalid ideal aperture parameters');
         }
@@ -39,7 +40,8 @@ class IdealAperture {
             amplitude = Math.abs(x) < 1e-8 ? 1 : 2 * IdealAperture.besselJ1(x) / x;
         } else {
             const plane = planeDegrees * Math.PI / 180;
-            amplitude = IdealAperture.sinc(x * Math.cos(plane)) * IdealAperture.sinc(x * Math.sin(plane));
+            amplitude = IdealAperture.sinc(x * Math.cos(plane)) *
+                IdealAperture.sinc(x * heightMm / apertureMm * Math.sin(plane));
         }
         return amplitude === 0 ? -Infinity : 20 * Math.log10(Math.abs(amplitude));
     }
@@ -52,8 +54,12 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0) {
     const left = 64, top = 36, plotWidth = 541, plotHeight = 210;
     const minFrequency = data.params.f_co;
     const maxFrequency = 20000;
-    const aperture = 2 * data.points.reduce((maximum, point) => Math.max(maximum, Math.abs(point.y)), 0);
-    const shape = data.params.F === Math.PI ? 'round' : 'square';
+    const reference = data.referencePoints || data.points;
+    const mouth = reference.reduce((largest, point) => Math.abs(point.y) > Math.abs(largest.y) ? point : largest);
+    const section = data.geometry ? data.geometry.section(mouth) : null;
+    const aperture = section ? 2 * section.horizontal : 2 * Math.abs(mouth.y);
+    const heightMm = section ? 2 * section.vertical : aperture;
+    const shape = section ? 'rectangle' : data.params.F === Math.PI ? 'round' : 'square';
     const units = HornCalculator.units(currentUnit);
     const singleFrequency = minFrequency === maxFrequency;
     const frequencyAt = fraction => singleFrequency ? maxFrequency :
@@ -66,7 +72,7 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0) {
         const frequency = frequencyAt(1 - y / (plotHeight - 1));
         for (let x = 0; x < plotWidth; x++) {
             const angle = -90 + 180 * x / (plotWidth - 1);
-            const db = IdealAperture.levelDb(frequency, angle, aperture, data.params.c, shape, planeDegrees);
+            const db = IdealAperture.levelDb(frequency, angle, aperture, data.params.c, shape, planeDegrees, heightMm);
             const intensity = Math.max(0, Math.min(1, (db + 40) / 40));
             const offset = (y * plotWidth + x) * 4;
             image.data[offset] = Math.round(14 + 151 * intensity);
@@ -106,5 +112,5 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0) {
         }
     }
     canvas.setAttribute('aria-label', `${title} : ${minFrequency}–${maxFrequency} Hz, −90°–90°, ${tr('0 à −40 dB', '0 to −40 dB')}`);
-    return units.fromMm(aperture);
+    return { width: units.fromMm(aperture), height: units.fromMm(heightMm) };
 }

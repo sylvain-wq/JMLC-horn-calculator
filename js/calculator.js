@@ -378,7 +378,8 @@ class HornCalculator {
         const label = (fr, en) => language === 'en' ? en : fr;
         const selectedCount = selected.profile.length + selected.roll.length;
         const total = this.results.length + (this.roll ? this.roll.points.length : 0);
-        const digits = this.metadata.throatAngleDegrees === undefined && !this.roll && selectedCount === total ? units.lengthDigits : 9;
+        const shaped = this.metadata.mouthShape === 'iwata' || this.metadata.mouthShape === 'rectangle';
+        const digits = !shaped && this.metadata.throatAngleDegrees === undefined && !this.roll && selectedCount === total ? units.lengthDigits : 9;
         const length = value => units.fromMm(value).toFixed(digits);
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);
         let content = 'JMLC Horn Calculator - Export Data\n';
@@ -391,6 +392,15 @@ class HornCalculator {
         content += `${label('Fréquence de coupure', 'Cutoff frequency')}: ${this.metadata.f_co} Hz\n`;
         content += `${label('Diamètre gorge', 'Throat diameter')}: ${length(this.metadata.d_throat)} ${units.label}\n`;
         content += `${label('Facteur de horn T', 'Horn factor T')}: ${this.metadata.effectiveT}\n`;
+        if (shaped) {
+            content += `${label('Forme approximative', 'Approximate shape')}: ${this.metadata.mouthShape}\n`;
+            content += `${label('Coupe XY', 'XY section')}: ${this.metadata.sectionPlane}\n`;
+            content += this.metadata.mouthShape === 'iwata'
+                ? `${label('Ratio hauteur / largeur', 'Height / width ratio')}: ${this.metadata.iwataRatio}%\n`
+                : `${label('Expansion horizontale / verticale', 'Horizontal / vertical expansion')}: ${this.metadata.horizontalExpansion}% / ${this.metadata.verticalExpansion}%\n`;
+            content += label('S et h sont les valeurs du modèle rond JMLC de référence, non celles de la surface 3D. Ne pas utiliser sans validation pour fabrication.\n',
+                'S and h are values from the round JMLC reference model, not the 3D surface. Do not manufacture without validation.\n');
+        }
         content += `${label('Demi-angle de gorge', 'Throat half-angle')}: ${(this.metadata.theta_0 * 180 / Math.PI).toFixed(2)}°`;
         content += this.metadata.throatAngleDegrees === undefined ? label(' (automatique)\n', ' (automatic)\n') : label(' (personnalisé)\n', ' (custom)\n');
         if (this.metadata.turnAngleDegrees !== undefined) {
@@ -407,7 +417,8 @@ class HornCalculator {
         content += `${label('Nombre de points exportés', 'Number of exported points')}: ${selectedCount} / ${total}\n\n`;
 
         // Données
-        content += label('DONNEES XY POUR TOUR A BOIS\n', 'XY DATA FOR WOOD LATHE\n');
+        content += shaped ? label('COUPE XY APPROXIMATIVE\n', 'APPROXIMATE XY SECTION\n')
+            : label('DONNEES XY POUR TOUR A BOIS\n', 'XY DATA FOR WOOD LATHE\n');
         content += '============================\n';
         content += `x (${units.label})\ty (${units.label})\tz (${units.label})\tS (${units.areaLabel})\th (${units.label})\tangle (rad)\n`;
         content += '-----\t-----\t-----\t-------\t------\t-----------\n';
@@ -434,10 +445,13 @@ class HornCalculator {
         const selected = this.getExportPoints(count);
         const selectedCount = selected.profile.length + selected.roll.length;
         const total = this.results.length + (this.roll ? this.roll.points.length : 0);
-        const digits = this.metadata.throatAngleDegrees === undefined && !this.roll && selectedCount === total ? units.lengthDigits : 9;
+        const shaped = this.metadata.mouthShape === 'iwata' || this.metadata.mouthShape === 'rectangle';
+        const digits = !shaped && this.metadata.throatAngleDegrees === undefined && !this.roll && selectedCount === total ? units.lengthDigits : 9;
         const length = value => units.fromMm(value).toFixed(digits);
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);
-        let content = `x (${units.label}),y (${units.label}),z (${units.label}),S (${units.areaLabel}),h (${units.label}),angle (rad)\n`;
+        let content = shaped
+            ? `x_${this.metadata.sectionPlane} (${units.label}),y_${this.metadata.sectionPlane} (${units.label}),z_reference (${units.label}),S_reference (${units.areaLabel}),h_reference (${units.label}),angle_reference (rad)\n`
+            : `x (${units.label}),y (${units.label}),z (${units.label}),S (${units.areaLabel}),h (${units.label}),angle (rad)\n`;
 
         selected.profile.forEach(point => {
             content += `${length(point.x)},${length(point.y)},${length(point.z)},${area(point.S)},${length(point.h)},${point.angle.toFixed(6)}\n`;

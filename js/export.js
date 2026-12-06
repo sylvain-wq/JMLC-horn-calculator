@@ -36,6 +36,21 @@ function exportHasCrossings(selected) {
     return false;
 }
 
+function exportShapeSuffix() {
+    return hornData.geometry ? `_${hornData.params.mouthShape}_${hornData.params.sectionPlane}` : '';
+}
+
+function exportShapeDescription() {
+    if (!hornData.geometry) return '';
+    const params = hornData.params;
+    const plane = params.sectionPlane === 'horizontal' ? tr('horizontale', 'horizontal') : tr('verticale', 'vertical');
+    const details = params.mouthShape === 'iwata'
+        ? `${tr('ratio hauteur/largeur', 'height/width ratio')} ${params.iwataRatio}%`
+        : `${tr('expansions horizontale/verticale', 'horizontal/vertical expansion')} ${params.horizontalExpansion}% / ${params.verticalExpansion}%`;
+    return tr(`Forme ${params.mouthShape} approximative, coupe ${plane}, ${details}. S et h : modèle rond de référence. Non validé pour fabrication.`,
+        `Approximate ${params.mouthShape} shape, ${plane} section, ${details}. S and h: round reference model. Not validated for manufacturing.`);
+}
+
 /**
  * Exporte les données dans le format spécifié
  */
@@ -54,11 +69,11 @@ function exportData(format = 'txt') {
 
         if (format === 'txt') {
             content = calculator.exportAsText(currentUnit, count, currentLanguage);
-            filename = `horn_acoustique_${Date.now()}.txt`;
+            filename = `horn_acoustique${exportShapeSuffix()}_${Date.now()}.txt`;
             mimeType = 'text/plain;charset=utf-8';
         } else if (format === 'csv') {
             content = calculator.exportAsCSV(currentUnit, count);
-            filename = `horn_acoustique_${Date.now()}.csv`;
+            filename = `horn_acoustique${exportShapeSuffix()}_${Date.now()}.csv`;
             mimeType = 'text/csv;charset=utf-8';
         }
 
@@ -93,7 +108,7 @@ function exportAsDXF() {
         const units = HornCalculator.units(currentUnit);
         
         // En-têtes DXF minimal
-        let dxf = `0
+        let dxf = `${hornData.geometry ? `999\n${exportShapeDescription()}\n` : ''}0
 SECTION
 2
 HEADER
@@ -135,7 +150,7 @@ EOF`;
         const blob = new Blob([dxf], { type: 'application/dxf' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `horn_acoustique_${Date.now()}.dxf`;
+        link.download = `horn_acoustique${exportShapeSuffix()}_${Date.now()}.dxf`;
         link.click();
 
         showStatus('✅ Fichier DXF exporté avec succès!', 'success');
@@ -171,6 +186,7 @@ function exportAsSVG() {
 
         let svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${units.fromMm(width)}${units.label}" height="${units.fromMm(height)}${units.label}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+  ${hornData.geometry ? `<desc>${exportShapeDescription()}</desc>` : ''}
   <defs>
     <style>
       .profile { fill: none; stroke: #667eea; stroke-width: 1; }
@@ -242,7 +258,7 @@ function exportAsSVG() {
         const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = `horn_acoustique_${Date.now()}.svg`;
+        link.download = `horn_acoustique${exportShapeSuffix()}_${Date.now()}.svg`;
         link.click();
 
         showStatus('✅ Fichier SVG exporté avec succès!', 'success');
@@ -293,7 +309,7 @@ function printReport() {
         const points = selected.profile;
         const units = HornCalculator.units(currentUnit);
         const total = hornData.points.length + (hornData.calculator.roll ? hornData.calculator.roll.points.length : 0);
-        const digits = params.throatAngleDegrees === undefined && !hornData.calculator.roll &&
+        const digits = !hornData.geometry && params.throatAngleDegrees === undefined && !hornData.calculator.roll &&
             selected.profile.length + selected.roll.length === total ? units.lengthDigits : 9;
         const length = value => units.fromMm(value).toFixed(digits);
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);
@@ -315,6 +331,7 @@ function printReport() {
         <body>
             <h1>${tr('Rapport de horn acoustique JMLC', 'JMLC acoustic horn report')}</h1>
             <p>${tr('Généré le', 'Generated on')}: ${new Date().toLocaleString(currentLanguage === 'en' ? 'en-US' : 'fr-FR')}</p>
+            ${hornData.geometry ? `<p>${exportShapeDescription()}</p>` : ''}
             
             <h2>${tr("Paramètres d'entrée", 'Input parameters')}</h2>
             <table>
@@ -324,7 +341,7 @@ function printReport() {
                 <tr><td>${tr('Diamètre gorge', 'Throat diameter')}</td><td>${length(params.d_throat)} ${units.label}</td></tr>
                 <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}</td><td>${metadata.effectiveT.toFixed(6)}${params.throatAngleDegrees === undefined ? '' : tr(' (ajusté)', ' (adjusted)')}</td></tr>
                 <tr><td>${tr('Demi-angle de gorge', 'Throat half-angle')}</td><td>${(metadata.theta_0 * 180 / Math.PI).toFixed(2)}°</td></tr>
-                <tr><td>${tr('Forme bouche (F)', 'Mouth shape (F)')}</td><td>${params.F.toFixed(4)}</td></tr>
+                <tr><td>${tr('Forme bouche (F)', 'Mouth shape (F)')}</td><td>${hornData.geometry ? `${params.mouthShape} (${tr('référence ronde', 'round reference')} F=${params.F.toFixed(4)})` : params.F.toFixed(4)}</td></tr>
                 <tr><td>${tr('Longueur de référence', 'Reference length')}</td><td>${length(params.L_max)} ${units.label}</td></tr>
             </table>
             

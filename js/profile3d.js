@@ -1,3 +1,82 @@
+class HornGeometry {
+    constructor(points, params) {
+        this.params = params;
+        this.startRadius = Math.abs(points[0].y);
+        this.maxRadius = points.reduce((max, point) => Math.max(max, Math.abs(point.y)), 0);
+        if (!['iwata', 'rectangle'].includes(params.mouthShape) ||
+            !Number.isFinite(this.maxRadius) || this.maxRadius <= this.startRadius) {
+            throw new RangeError('Géométrie de référence invalide');
+        }
+        const values = params.mouthShape === 'iwata'
+            ? [params.iwataRatio] : [params.horizontalExpansion, params.verticalExpansion];
+        if (values.some(value => !Number.isFinite(value) || value <= 0)) {
+            throw new RangeError('Proportions de bouche invalides');
+        }
+    }
+
+    static areaCoefficients() {
+        if (!HornGeometry.coefficients) {
+            let linear = 0, quadratic = 0;
+            const count = 2048;
+            for (let i = 0; i < count; i++) {
+                const angle = 2 * Math.PI * (i + 0.5) / count;
+                const delta = HornGeometry.iwataScale(Math.cos(angle), Math.sin(angle)) - 1;
+                linear += delta;
+                quadratic += delta * delta;
+            }
+            HornGeometry.coefficients = [2 * Math.PI * linear / count, Math.PI * quadratic / count];
+        }
+        return HornGeometry.coefficients;
+    }
+
+    static iwataScale(u, v) {
+        return Math.pow(Math.pow(Math.abs(u), 3.2) + Math.pow(Math.abs(v), 3.2), -1 / 3.2);
+    }
+
+    section(point) {
+        const base = Math.abs(point.y);
+        const fraction = Math.max(0, Math.min(1, (base - this.startRadius) / (this.maxRadius - this.startRadius)));
+        const transition = fraction * fraction * (3 - 2 * fraction);
+        const radius = base + (this.params.d_throat / 2 - this.startRadius) * (1 - transition);
+        let horizontal, vertical;
+        if (this.params.mouthShape === 'iwata') {
+            const ratio = 1 + (this.params.iwataRatio / 100 - 1) * transition;
+            const [linear, quadratic] = HornGeometry.areaCoefficients();
+            const coefficient = Math.PI + linear * transition + quadratic * transition * transition;
+            horizontal = radius * Math.sqrt(Math.PI / (coefficient * ratio));
+            vertical = horizontal * ratio;
+        } else {
+            horizontal = radius * (1 + (this.params.horizontalExpansion / 100 - 1) * transition);
+            vertical = radius * (1 + (this.params.verticalExpansion / 100 - 1) * transition);
+        }
+        const sweep = this.params.mouthShape === 'iwata'
+            ? 0.18 * Math.max(0, radius - this.params.d_throat / 2) * transition : 0;
+        return { horizontal, vertical, transition, sweep };
+    }
+
+    vertex(point, angle) {
+        const section = this.section(point);
+        const u = Math.cos(angle), v = Math.sin(angle);
+        const targetScale = this.params.mouthShape === 'iwata'
+            ? HornGeometry.iwataScale(u, v) : 1 / Math.max(Math.abs(u), Math.abs(v));
+        const factor = 1 + section.transition * (targetScale - 1);
+        return {
+            x: point.x + section.sweep * (u * u - v * v),
+            y: section.vertical * v * factor,
+            z: section.horizontal * u * factor
+        };
+    }
+
+    project(point, plane) {
+        const section = this.section(point);
+        return {
+            ...point,
+            x: point.x + (plane === 'horizontal' ? section.sweep : -section.sweep),
+            y: plane === 'horizontal' ? section.horizontal : section.vertical
+        };
+    }
+}
+
 class HornProfile3D {
     constructor(canvas) {
         this.canvas = canvas;
@@ -51,7 +130,7 @@ class HornProfile3D {
         });
     }
 
-    setProfile(points, shapeFactor, rollPoints = []) {
+    setProfile(points, shapeFactor, rollPoints = [], geometry = null) {
         this.vertices = [];
         this.faces = [];
         if (points.length < 2) return;
@@ -68,18 +147,14 @@ class HornProfile3D {
         const sides = 48;
         if (rings < 2) return;
 
-        const geometry = points.concat(rollPoints);
-        const minX = Math.min(...geometry.map(point => point.x));
-        const maxX = Math.max(...geometry.map(point => point.x));
-        const radius = Math.max(...geometry.map(point => Math.abs(point.y)));
-        const centerX = (minX + maxX) / 2;
-        const extent = Math.hypot((maxX - minX) / 2, shapeFactor === 4 ? radius * Math.SQRT2 : radius);
-        this.scale = extent > 0 ? Math.min(this.canvas.width, this.canvas.height) * 0.43 / extent : 1;
-
         for (let i = 0; i < rings; i++) {
             const point = samples[i];
             for (let j = 0; j < sides; j++) {
                 const angle = 2 * Math.PI * j / sides;
+                if (geometry) {
+                    this.vertices.push(geometry.vertex(point, angle));
+                    continue;
+                }
                 let y = Math.cos(angle);
                 let z = Math.sin(angle);
                 if (shapeFactor === 4) {
@@ -87,9 +162,16 @@ class HornProfile3D {
                     y /= divisor;
                     z /= divisor;
                 }
-                this.vertices.push({ x: point.x - centerX, y: point.y * y, z: point.y * z });
+                this.vertices.push({ x: point.x, y: point.y * y, z: point.y * z });
             }
         }
+        const minX = this.vertices.reduce((min, vertex) => Math.min(min, vertex.x), Infinity);
+        const maxX = this.vertices.reduce((max, vertex) => Math.max(max, vertex.x), -Infinity);
+        const radius = this.vertices.reduce((max, vertex) => Math.max(max, Math.hypot(vertex.y, vertex.z)), 0);
+        const centerX = (minX + maxX) / 2;
+        const extent = Math.hypot((maxX - minX) / 2, radius);
+        this.scale = extent > 0 ? Math.min(this.canvas.width, this.canvas.height) * 0.43 / extent : 1;
+        for (const vertex of this.vertices) vertex.x -= centerX;
         for (let i = 0; i < rings - 1; i++) {
             for (let j = 0; j < sides; j++) {
                 const next = (j + 1) % sides;
