@@ -33,7 +33,7 @@ const englishText = {
     'Personnalisé': 'Custom',
     "Demi-angle entre l'axe et la paroi (°)": 'Half-angle between axis and wall (°)',
     "En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.": 'In custom mode, T and the expansion type are adjusted.',
-    'Forme de la bouche': 'Mouth shape',
+    'Forme de la sortie': 'Mouth shape',
     'Ronde (F=π)': 'Round (F=π)',
     'Carrée (F=4)': 'Square (F=4)',
     'Rectangulaire (gorge ronde)': 'Rectangular (round throat)',
