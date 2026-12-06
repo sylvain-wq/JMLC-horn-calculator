@@ -15,6 +15,7 @@ Application web interactive pour concevoir et visualiser des profils de horns ac
   - Gorge ronde : diamètre ; gorge rectangulaire : largeur et hauteur (0,01-500 mm)
   - Type de horn : Hypex | Exponentielle | Hyperbolique
   - Demi-angle de gorge : automatique ou personnalisé de 0° à 20°
+  - Flange de montage facultative : diamètre extérieur pour une gorge ronde, largeur et hauteur extérieures pour une gorge rectangulaire, et épaisseur
   - Forme de la sortie : ronde, carrée, rectangulaire ou inspirée Iwata, sélectionnée par icônes
   - Rectangle : expansions horizontale et verticale indépendantes (25 à 300 %)
   - Iwata : ratio hauteur/largeur (20 à 200 %, 60 % par défaut)
@@ -70,6 +71,8 @@ Les coordonnées XY du rouleau figurent à la suite du profil dans les exports t
 Le nombre de points exportés est réglable avec un curseur ou un champ numérique, entre 20 et le maximum disponible (ou le maximum s'il y en a moins de 20), pour une moitié du profil, rouleau compris. Par défaut, tous les points sont exportés. Pour un nombre réduit, les points sont choisis selon la forme pour limiter la simplification, en conservant les extrémités et les jonctions du rouleau. Ce réglage s'applique aux exports texte, CSV, DXF, SVG et au rapport ; la vue et le calcul ne sont pas modifiés. Les exports DXF/SVG comprennent également le profil symétrique. Un avertissement signale les croisements détectés dans le profil simplifié ; avec peu de points, vérifiez toujours le tracé avant fabrication.
 
 Le sélecteur d'unités convertit les longueurs, les surfaces et les exports texte/CSV ; les calculs restent internes en millimètres. La vitesse du son reste exprimée en m/s. La vue 3D est une surface théorique simplifiée, sans épaisseur de paroi ni validation de fabrication.
+
+La flange facultative contient le début du profil : les dimensions de gorge saisies s'appliquent à sa face côté transducteur, et le horn prend le relais à la fin de son épaisseur, sans superposition. Le profil intérieur et son angle restent continus au raccord. Son contour extérieur doit entourer le profil sur toute cette épaisseur. La gorge est plane lorsque la flange est activée ; sans flange, le calcul initial reste inchangé. Les exports et rapports conservent le profil intérieur complet, y compris la portion traversant la flange, mais pas son contour extérieur. La géométrie entre les axes reste une approximation, notamment en mode directionnel ; surfaces, angles, dimensions et fixations doivent être vérifiés avant fabrication.
 
 Pour une gorge rectangulaire de largeur W et de hauteur H, deux profils JMLC distincts sont calculés avec la surface de gorge commune `S₀ = W × H`, les demi-dimensions respectives `W/2` et `H/2`, et les facteurs `F_H = 4H/W` et `F_V = 4W/H`. En mode angle personnalisé, le facteur T est recalculé séparément pour chaque axe. Les profils sont raccordés progressivement selon leur progression de repli ; leurs distances Z correspondantes peuvent différer. Le calcul numérique peut brièvement inverser l'angle : la synchronisation utilise son maximum cumulé avec un petit terme de distance (0,0001 rad) pour éviter des points répétés. Les axes et la géométrie interpolée constituent une extension théorique, **pas une simulation acoustique 3D validée**.
 

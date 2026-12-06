@@ -74,6 +74,30 @@
                         </div>
                     </div>
 
+                    <div class="control-group" role="group" aria-labelledby="flange_label">
+                        <fieldset class="unit-toggle">
+                            <legend id="flange_label">Flange de montage</legend>
+                            <label><input type="checkbox" id="flange_enabled"> Ajouter une flange à la gorge</label>
+                        </fieldset>
+                        <div id="flange_settings" hidden>
+                            <div class="form-group" id="flange_round_settings">
+                                <label for="flange_diameter">Diamètre extérieur de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_diameter" min="0.01" max="20000" value="100" step="any" disabled>
+                            </div>
+                            <div class="form-group" id="flange_rect_settings" hidden>
+                                <label for="flange_width">Largeur extérieure de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_width" min="0.01" max="20000" value="100" step="any" disabled>
+                                <label for="flange_height">Hauteur extérieure de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_height" min="0.01" max="20000" value="75" step="any" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label for="flange_thickness">Épaisseur de la flange (<span class="length-unit">mm</span>)</label>
+                                <input type="number" id="flange_thickness" min="0.01" max="20000" value="10" step="any" disabled>
+                            </div>
+                            <small>La gorge commence côté transducteur ; le profil interne traverse la flange. Les exports contiennent le profil interne sans le contour extérieur de la flange.</small>
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <label>Type de horn</label>
                         <select id="horn_type" name="horn_type">
@@ -151,6 +175,7 @@
                 <div id="status_message" class="status-message"></div>
                 
                 <div class="control-group form-group" role="group" aria-labelledby="export_angle_label">
+                    <div id="flange_export_warning" class="warning-box" role="status" hidden>⚠️ La flange n'est pas incluse dans les exports ; le profil intérieur complet est conservé.</div>
                     <label id="export_angle_label" for="export_angle">Angle de coupe à exporter : <output id="export_angle_val" for="export_angle">0</output>°</label>
                     <input type="range" id="export_angle" min="0" max="90" value="0" step="1">
                     <small>0° : horizontal ; 90° : vertical. Indépendant de la vue 2D.</small>
@@ -214,7 +239,7 @@
                         <canvas id="profile3dCanvas" width="640" height="480" tabindex="0" role="img" aria-label="Vue 3D interactive du profil de horn"></canvas>
                     </div>
                     <p class="profile3d-help">Glissez avec la souris pour tourner, utilisez la molette pour zoomer ou les flèches du clavier pour pivoter.</p>
-                    <p class="profile3d-help">Surface théorique sans épaisseur de paroi, à valider avant fabrication.</p>
+                    <p class="profile3d-help">Surface du horn sans épaisseur de paroi ; flange théorique si activée. À valider avant fabrication.</p>
                     <button type="button" class="btn-reset profile3d-reset" id="reset_3d">Réinitialiser la vue</button>
                 </div>
                 
@@ -269,11 +294,11 @@
         </div>
     </div>
     
-    <script src="js/calculator.js?v=sectionangle2"></script>
-    <script src="js/profile3d.js?v=sectionangle2"></script>
+    <script src="js/calculator.js?v=flange1"></script>
+    <script src="js/profile3d.js?v=flange3"></script>
     <script src="js/directivity.js?v=bands4"></script>
-    <script src="js/i18n.js?v=rot2"></script>
-    <script src="js/ui.js?v=rot2"></script>
+    <script src="js/i18n.js?v=flange2"></script>
+    <script src="js/ui.js?v=flange3"></script>
     <script src="js/export.js?v=sectionangle2"></script>
 </body>
 </html>
