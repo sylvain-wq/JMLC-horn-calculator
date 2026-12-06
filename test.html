@@ -1030,7 +1030,18 @@
             close(shifted.results[0].angle, unshifted.results[0].angle);
             const flange = new MountingFlange('round', 100, 100, 30, shifted.results, null);
             close(flange.hornSection(shifted.results)[0].x, 0);
-            close(shifted.results.at(-1).x, unshifted.results.at(-1).x - 30);
+            const after = shifted.results.findIndex(point => point.x >= 0);
+            const a = shifted.results[after - 1], b = shifted.results[after];
+            const fraction = -a.x / (b.x - a.x);
+            const junctionAngle = a.angle + fraction * (b.angle - a.angle);
+            close(shifted.results.at(-1).angle - junctionAngle, 2 * Math.PI);
+            if (shifted.results.at(-1).z <= unshifted.results.at(-1).z) {
+                throw new Error('Le horn ne poursuit pas son repli après la flange');
+            }
+            for (const index of [0, after]) {
+                close(shifted.results[index].y, unshifted.results[index].y);
+                close(shifted.results[index].angle, unshifted.results[index].angle);
+            }
             const geometry = { vertex: (point, angle) => {
                 const u = Math.cos(angle), v = Math.sin(angle);
                 const scale = 1 / Math.max(Math.abs(u), Math.abs(v));

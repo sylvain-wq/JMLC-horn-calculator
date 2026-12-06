@@ -209,10 +209,11 @@ class HornCalculator {
         let y = 0;
         let sumOfArchIncrements = 0;
         let cumulativeAngle = initial.theta_0;
-        const targetAngle = turnAngleDegrees === undefined
-            ? null
-            : initial.theta_0 + turnAngleDegrees * Math.PI / 180;
-        const maxIndex = targetAngle === null ? 4003 : 50000;
+        const flangeThickness = this.params.flangeThickness || 0;
+        let targetAngle = turnAngleDegrees === undefined || flangeThickness > 0
+            ? null : initial.theta_0 + turnAngleDegrees * Math.PI / 180;
+        const maxIndex = turnAngleDegrees === undefined ? 4003 : 50000;
+        let flangeEndX = null;
         let reachedTarget = false;
 
         for (let pointIndex = 0; pointIndex <= maxIndex; pointIndex++) {
@@ -229,6 +230,7 @@ class HornCalculator {
                 x = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
                     ? 0 : -2 * h0 * Math.pow(Math.sin(initial.theta_0 / 2), 2) / initial.theta_0;
                 x -= this.params.flangeThickness || 0;
+                flangeEndX = x + flangeThickness;
                 y = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
                     ? h0 : h0 * Math.sin(initial.theta_0) / initial.theta_0;
             } else {
@@ -252,6 +254,20 @@ class HornCalculator {
                     success: false,
                     message: 'Le profil dépasse les limites numériques du calcul. Réduisez la longueur ou modifiez les autres paramètres.'
                 };
+            }
+
+            if (turnAngleDegrees !== undefined && flangeThickness > 0 && targetAngle === null && pointIndex > 0) {
+                const prev = this.results[pointIndex - 1];
+                if (x <= prev.x) {
+                    this.results = [];
+                    return { success: false,
+                        message: 'La flange doit entourer la gorge et son profil sur toute son épaisseur.' };
+                }
+                if (x >= flangeEndX) {
+                    const fraction = (flangeEndX - prev.x) / (x - prev.x);
+                    const junctionAngle = prev.angle + fraction * (angle - prev.angle);
+                    targetAngle = junctionAngle + turnAngleDegrees * Math.PI / 180;
+                }
             }
 
             if (targetAngle !== null && pointIndex > 0 && angle >= targetAngle) {
@@ -280,7 +296,7 @@ class HornCalculator {
             if (reachedTarget) break;
         }
 
-        if (targetAngle !== null && !reachedTarget) {
+        if (turnAngleDegrees !== undefined && !reachedTarget) {
             this.results = [];
             return {
                 success: false,
