@@ -21,7 +21,7 @@ Application web interactive pour concevoir et visualiser des profils de horns ac
   - Coupe affichée en 2D et coupe exportée : angles indépendants réglables de 0° à 90°
   - Angle de repli (90° à 360°, mesuré depuis la tangente initiale)
   - Fermeture facultative du repli en rouleau
-  - Longueur de référence (0,01-20 000 mm, auto-calculée ou manuelle)
+  - Longueur de référence calculée automatiquement selon la fréquence pour déterminer le pas de calcul
 
 ### 📊 Visualiseur Multi-Onglets
 1. **Graphique** : Évolution de Y et surface wavefront en fonction de Z
