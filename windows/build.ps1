@@ -17,6 +17,8 @@ $files = @(
     'js/step-export.js',
     'js/help.js',
     'js/mouse.js',
+    'js/ambient.js',
+    'audio/emerge-and-unfold.mp3',
     'js/vendor/replicad.js',
     'js/vendor/replicad.LICENSE.txt',
     'js/vendor/opencascade.js',

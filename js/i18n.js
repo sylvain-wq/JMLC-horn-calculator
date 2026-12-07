@@ -21,6 +21,8 @@ const englishText = {
     "Basé sur la calculatrice de J.M. Le Cléac'h (1998)": "Based on J.M. Le Cléac'h’s calculator (1998)",
     "Projet expérimental : validez les résultats en les comparant à l'ancien calculateur Excel. L'auteur n'est pas responsable des résultats.": 'Experimental project: validate the results by comparing them with the original Excel calculator. The author is not responsible for the results.',
     'Application de Sylvain Paquette': 'Application by Sylvain Paquette',
+    "Musique d'ambiance": 'Background music',
+    'Musique idéale pour simuler des horns.': 'Ideal music for simulating horns.',
     'Envoyer un courriel à Sylvain Paquette': 'Email Sylvain Paquette',
     "Merci de me rapporter tout problème ou piste d'amélioration par courriel.": 'Please report any problems or suggestions for improvement by email.',
     'Configurateur': 'Configuration',

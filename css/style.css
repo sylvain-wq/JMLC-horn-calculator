@@ -31,7 +31,7 @@ body {
 
 .header {
     position: relative;
-    padding: 70px 130px 50px;
+    padding: 70px 230px 50px;
     text-align: center;
     border-bottom: 1px solid var(--border);
 }
@@ -103,10 +103,58 @@ body {
     border: 0;
 }
 
-.language-toggle {
+.header-tools {
     position: absolute;
     top: 24px;
     right: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    z-index: 2;
+}
+
+.ambient-box {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 170px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface, #fff);
+    text-align: center;
+}
+
+.ambient-box strong {
+    font-size: 0.85rem;
+}
+
+.header .ambient-box small {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.ambient-toggle {
+    min-width: 110px;
+}
+
+@media (max-width: 1100px) {
+    .header {
+        padding: 24px 30px 50px;
+    }
+
+    .header-tools {
+        position: static;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 28px;
+    }
 }
 
 .header .guide-open {
@@ -813,12 +861,7 @@ button:disabled {
 
 @media (max-width: 600px) {
     .header {
-        padding: 75px 20px 35px;
-    }
-
-    .language-toggle {
-        top: 16px;
-        right: 16px;
+        padding: 16px 20px 35px;
     }
 
     .content {

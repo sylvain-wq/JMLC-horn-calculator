@@ -43,6 +43,9 @@ The “Help: how to use the generator” button opens a four-step guide. Arrows 
 - **STEP (.step)**: 3D solid with outer wall and fused flange, using the button in the 3D view after entering a positive thickness
 - **Print**: Generate a PDF report
 
+### 🎵 Background Music
+- Under the language button, a looping play/pause control plays *Emerge and Unfold*, ideal music for simulating horns. Playback only starts when the button is pressed.
+
 ## 🚀 Quick Start
 
 ### Windows Executable
@@ -158,6 +161,8 @@ Where **θ(z)** is the profile angle at each segment.
 ```
 JMLC calculator/
 ├── index.html              # Main file
+├── audio/
+│   └── emerge-and-unfold.mp3  # Background music
 ├── css/
 │   └── style.css          # CSS styles
 ├── js/

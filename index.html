@@ -5,12 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JMLC - Générateur de horn acoustique</title>
     <script src="js/vendor/chart.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=holepreview1">
+    <link rel="stylesheet" href="css/style.css?v=ambient2">
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <button type="button" id="language_toggle" class="language-toggle">English</button>
+            <div class="header-tools">
+                <button type="button" id="language_toggle" class="language-toggle">English</button>
+                <div class="ambient-box">
+                    <strong>Musique d'ambiance</strong>
+                    <button type="button" id="ambient_toggle" class="ambient-toggle" aria-pressed="false">▶ Lecture</button>
+                    <small>Musique idéale pour simuler des horns.</small>
+                    <audio id="ambient_audio" src="audio/emerge-and-unfold.mp3" loop preload="none"></audio>
+                </div>
+            </div>
             <h1>Générateur de horn acoustique JMLC</h1>
             <p>Conception et visualisation de profils de horns acoustiques exponentiels/hyperboliques</p>
             <small>Basé sur la calculatrice de J.M. Le Cléac'h (1998)</small>
@@ -429,11 +437,12 @@
     <script src="js/calculator.js?v=flange7"></script>
     <script src="js/profile3d.js?v=holepreview1"></script>
     <script src="js/directivity.js?v=bands4"></script>
-    <script src="js/i18n.js?v=holepreview1"></script>
+    <script src="js/i18n.js?v=ambient1"></script>
     <script src="js/ui.js?v=throatdim1"></script>
     <script src="js/export.js?v=holepreview1"></script>
     <script src="js/step-export.js?v=bolts1"></script>
     <script src="js/help.js?v=guide1"></script>
     <script src="js/mouse.js?v=2"></script>
+    <script src="js/ambient.js?v=1"></script>
 </body>
 </html>
