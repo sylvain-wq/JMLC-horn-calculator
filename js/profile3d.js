@@ -919,6 +919,32 @@ class HornProfile3D {
         return segments;
     }
 
+    wallSectionCrossingAngle() {
+        const cross = (ax, ay, bx, by) => ax * by - ay * bx;
+        for (let angle = 0; angle <= 90; angle += 7.5) {
+            const segments = this.wallSection(angle * Math.PI / 180).map(([a, b]) => ({
+                a, b, minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
+                minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y)
+            })).sort((a, b) => a.minX - b.minX);
+            for (let i = 0; i < segments.length; i++) {
+                const a = segments[i];
+                for (let j = i + 1; j < segments.length && segments[j].minX <= a.maxX; j++) {
+                    const b = segments[j];
+                    if (a.maxY < b.minY || b.maxY < a.minY) continue;
+                    const rx = a.b.x - a.a.x, ry = a.b.y - a.a.y;
+                    const sx = b.b.x - b.a.x, sy = b.b.y - b.a.y;
+                    const denominator = cross(rx, ry, sx, sy);
+                    if (!denominator) continue;
+                    const dx = b.a.x - a.a.x, dy = b.a.y - a.a.y;
+                    const t = cross(dx, dy, sx, sy) / denominator;
+                    const u = cross(dx, dy, rx, ry) / denominator;
+                    if (t > 1e-7 && t < 1 - 1e-7 && u > 1e-7 && u < 1 - 1e-7) return angle;
+                }
+            }
+        }
+        return null;
+    }
+
     clear() {
         this.vertices = [];
         this.faces = [];

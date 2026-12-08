@@ -43,7 +43,8 @@ function updateStepExportControls() {
     const field = document.getElementById('wall_thickness');
     const button = document.getElementById('export_step_btn');
     button.disabled = !field.validity.valid || !Number.isFinite(field.valueAsNumber) ||
-        field.valueAsNumber <= 0 || !hornData || !!hornData.flangeHoleError || calculationPending || stepExportBusy;
+        field.valueAsNumber <= 0 || !hornData || !!hornData.flangeHoleError ||
+        Number.isFinite(hornData.wallCrossingAngle) || calculationPending || stepExportBusy;
 }
 
 function updateExportControls() {
@@ -617,6 +618,7 @@ function drawProfile3d() {
         return;
     }
     if (!hornData) return;
+    hornData.wallCrossingAngle = null;
     const points = hornData.referencePoints || hornData.points;
     const roll = hornData.geometry ? hornData.referenceRoll : hornData.calculator.roll;
     try {
@@ -629,6 +631,16 @@ function drawProfile3d() {
         console.error(error);
         return;
     }
+    if (hornData.geometry && thickness > 0) {
+        hornData.wallCrossingAngle = profile3d.wallSectionCrossingAngle();
+        if (hornData.wallCrossingAngle !== null) {
+            warning.hidden = false;
+            warning.textContent = tr(
+                `La paroi se croise dans la coupe à ${hornData.wallCrossingAngle}°. Réduisez l’épaisseur, la compression ou le repli ; export STEP désactivé.`,
+                `The wall intersects itself in the ${hornData.wallCrossingAngle}° section. Reduce the thickness, compression or fold; STEP export is disabled.`);
+        }
+    }
+    updateStepExportControls();
     profile3d.requestDraw();
 }
 

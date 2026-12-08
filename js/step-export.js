@@ -51,6 +51,10 @@ class StepExporter {
         const canvas = document.createElement('canvas');
         const view = new HornProfile3D(canvas);
         view.setProfile(points, data.params.F, roll ? roll.points : [], data.geometry, data.flange, thickness);
+        if (data.geometry) {
+            const angle = view.wallSectionCrossingAngle();
+            if (angle !== null) throw new Error(`La paroi se croise dans la coupe à ${angle}° : réduisez l’épaisseur, la compression ou le repli.`);
+        }
         if (!view.faces.length || view.outerVertexStart === null) {
             throw new Error('Le STEP exige un profil valide et une épaisseur supérieure à zéro.');
         }

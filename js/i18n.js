@@ -202,6 +202,7 @@ const dynamicTranslations = [
     [/Les dimensions de la gorge doivent être entre/g, 'Throat dimensions must be between'],
     [/Vérifiez les proportions de la bouche et leurs limites\./g, 'Check the mouth proportions and their limits.'],
     [/La géométrie non circulaire se croise à ([\d.]+)° : réduisez la compression horizontale\/verticale ou le repli\./g, 'The non-circular geometry intersects itself at $1°: reduce horizontal/vertical compression or the fold angle.'],
+    [/La paroi se croise dans la coupe à ([\d.]+)° : réduisez l’épaisseur, la compression ou le repli\./g, 'The wall intersects itself in the $1° section: reduce the thickness, compression or fold.'],
     [/Ce ratio nécessite une expansion verticale hors des limites de 25 à 300 %\./g, 'This ratio requires vertical expansion outside the 25–300% limits.'],
     [/Axe vertical/g, 'Vertical axis'],
     [/Plan directionnel/g, 'Directional plane'],

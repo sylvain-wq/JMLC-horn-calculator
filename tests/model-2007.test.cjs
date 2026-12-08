@@ -8,10 +8,10 @@ const context = vm.createContext({ window: {} });
 for (const file of ['calculator.js', 'profile3d.js', 'export.js', 'step-export.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), context);
 }
-const { Calculator, Single, Dual, Directional, Controlled, Flange, validateSections, Step } = vm.runInContext(`({
+const { Calculator, Single, Dual, Directional, Controlled, Flange, View, validateSections, Step } = vm.runInContext(`({
     Calculator: HornCalculator, Single: HornGeometry, Dual: DualHornGeometry,
     Directional: DirectionalHornGeometry, Controlled: ControlledHornGeometry, Flange: MountingFlange,
-    validateSections: validateGeometrySections, Step: StepExporter
+    View: HornProfile3D, validateSections: validateGeometrySections, Step: StepExporter
 })`, context);
 const base = {
     c: 344, f_co: 160, d_throat: 25.4, F: Math.PI, T: 1, L_max: 1029,
@@ -45,6 +45,32 @@ test('compressed noncircular sections are rejected without imposing a fixed expa
         const geometry = new Single(calculator.results, params);
         assert.doesNotThrow(() => validateSections(calculator.results, geometry));
     }
+});
+
+test('wall sections detect the 45% compression overlap even when the inner profile is valid', () => {
+    const canvas = { width: 800, height: 600, getContext: () => ({}), addEventListener() {} };
+    const view = new View(canvas);
+    for (const [expansion, thickness, shouldCross] of [[45, 4, true], [100, 4, false], [45, 0, false]]) {
+        const params = { ...base, f_co: 340, d_throat: 50.8, L_max: 421, throatAngleDegrees: 2,
+            mouthShape: 'rectangle', horizontalExpansion: 100, verticalExpansion: expansion };
+        const calculator = calculate(params);
+        const geometry = new Single(calculator.results, params);
+        assert.doesNotThrow(() => validateSections(calculator.results, geometry));
+        view.setProfile(calculator.results, Math.PI, [], geometry, null, thickness);
+        assert.equal(view.wallSectionCrossingAngle() !== null, shouldCross);
+    }
+});
+
+test('STEP snapshot rejects a self-intersecting outer wall', () => {
+    const params = { ...base, f_co: 340, d_throat: 50.8, L_max: 421, throatAngleDegrees: 2,
+        mouthShape: 'rectangle', horizontalExpansion: 100, verticalExpansion: 45 };
+    const calculator = calculate(params);
+    const geometry = new Single(calculator.results, params);
+    context.document = { createElement: () => ({
+        width: 800, height: 600, getContext: () => ({}), addEventListener() {}
+    }) };
+    assert.throws(() => Step.snapshot({ points: calculator.results, calculator, params, geometry }, 4),
+        /La paroi se croise/);
 });
 
 test('2007 recurrence matches cached coordinates from the published workbook', () => {

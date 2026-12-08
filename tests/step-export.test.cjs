@@ -167,6 +167,16 @@ test('invalid flange holes disable and block STEP export until corrected', async
     assert.equal(ui.element('export_step_btn').disabled, false);
 });
 
+test('a detected wall crossing disables STEP until the wall is corrected', async () => {
+    const ui = createInterface();
+    vm.runInContext('hornData.wallCrossingAngle = 30; updateStepExportControls()', ui.context);
+    assert.equal(ui.element('export_step_btn').disabled, true);
+    await ui.context.exportStep();
+    assert.equal(ui.builds.length, 0);
+    vm.runInContext('hornData.wallCrossingAngle = null; updateStepExportControls()', ui.context);
+    assert.equal(ui.element('export_step_btn').disabled, false);
+});
+
 test('viewer displays errors and clears them after a valid calculation', () => {
     const ui = createInterface();
     ui.context.showStatus('Les trous touchent la gorge ou se chevauchent : modifiez le perçage ou la gorge. Aperçu sans trous ; export STEP désactivé.', 'error');
