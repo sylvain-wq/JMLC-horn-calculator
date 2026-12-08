@@ -2,14 +2,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const audio = document.getElementById('ambient_audio');
     const button = document.getElementById('ambient_toggle');
     const volume = document.getElementById('ambient_volume');
+    const volumeValue = document.getElementById('ambient_volume_value');
 
     function updateVolume() {
         volume.value = String(Math.round(audio.volume * 100));
+        volumeValue.value = `${volume.value} %`;
     }
 
     volume.addEventListener('input', () => {
         if (!volume.reportValidity()) return;
         audio.volume = volume.valueAsNumber / 100;
+        updateVolume();
     });
     audio.addEventListener('volumechange', updateVolume);
     updateVolume();

@@ -121,11 +121,10 @@ function drawPolarDirectivity(canvas, data, title, planeDegrees = 0) {
         '#a6cee3', '#fb9a99', '#b2df8a'];
     const centerX = canvas.width / 2, centerY = 300, radius = 240, floor = -24;
     const horn = polarHornSection(data, planeDegrees);
-    const hornScale = radius / Math.abs(horn.mouth.y);
-    const hornTop = centerY + 12;
-    const hornBottom = hornTop + (horn.maxX - horn.minX) * hornScale;
-    const legendTop = Math.ceil(Math.max(centerY, hornBottom) + 60);
-    canvas.height = legendTop + 70;
+    const hornScale = Math.min(150 / (2 * Math.abs(horn.mouth.y)), 88 / (horn.maxX - horn.minX || 1));
+    const hornTop = 334;
+    const legendTop = 468;
+    canvas.height = 530;
     ctx.fillStyle = '#0c0e0d';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#eeeeeb';

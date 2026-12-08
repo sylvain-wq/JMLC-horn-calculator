@@ -133,14 +133,16 @@ test('polar rendering preserves proportions below the plot, including the roll',
     for (let index = 0; index < 3; index++) {
         assert.ok(Math.abs(horn[index][0] + horn[5 - index][0] - 640) < 1e-9);
         assert.equal(horn[index][1], horn[5 - index][1]);
-        assert.ok(horn[index][1] >= 312);
+        assert.ok(horn[index][1] >= 334 && horn[index][1] <= 422);
+        assert.ok(Math.abs(horn[index][0] - 320) <= 75);
     }
     assert.ok(Math.abs((horn[2][0] - 320) / (horn[0][0] - 320) - 6) < 1e-9);
     assert.ok(Math.abs((horn[0][1] - horn[1][1]) / (horn[0][1] - horn[2][1]) - 0.4) < 1e-9);
-    assert.deepEqual(horn[2], [560, 312]);
-    assert.deepEqual(horn[3], [80, 312]);
+    assert.equal(horn[2][1], 334);
+    assert.equal(horn[3][1], 334);
     assert.ok(Math.abs((horn[0][1] - horn[2][1]) / (horn[2][0] - 320) - 100 / 30) < 1e-9);
     assert.ok(canvas.height > horn[0][1] + 60);
+    assert.equal(canvas.height, 530);
     assert.ok(labels.includes('20 kHz'));
     assert.ok(labels.includes('Designed horn section'));
     assert.match(description, /20000/);
@@ -157,9 +159,9 @@ test('polar rendering preserves proportions below the plot, including the roll',
     context.drawPolarDirectivity(canvas, data, 'Vertical polar plot', 90);
     const rolledHorn = paths[0];
     assert.equal(rolledHorn.length, 10);
-    assert.equal(Math.min(...rolledHorn.map(point => point[1])), 312);
-    assert.ok(rolledHorn.every(point => point[1] > 300 && point[1] < canvas.height - 60));
-    assert.deepEqual(rolledHorn[2], [560, 472]);
-    assert.deepEqual(rolledHorn[3], [520, 312]);
-    assert.equal(rolledHorn[0][1] - rolledHorn[2][1], horn[0][1] - horn[2][1]);
+    assert.equal(Math.min(...rolledHorn.map(point => point[1])), 334);
+    assert.ok(rolledHorn.every(point => point[1] >= 334 && point[1] <= 422 &&
+        Math.abs(point[0] - 320) <= 75));
+    assert.ok(rolledHorn[2][1] > rolledHorn[3][1]);
+    assert.ok(Math.abs((rolledHorn[0][1] - rolledHorn[2][1]) / (rolledHorn[2][0] - 320) - 100 / 30) < 1e-9);
 });
