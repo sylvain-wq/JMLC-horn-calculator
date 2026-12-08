@@ -658,6 +658,7 @@ class HornProfile3D {
         this.vertices = [];
         this.faces = [];
         this.wallFaces = new Set();
+        this.wallConflictFaces = new Set();
         this.outerVertexStart = null;
         this.conflictSegments = [];
         this.yaw = 0.65;
@@ -715,6 +716,7 @@ class HornProfile3D {
         this.faces = [];
         this.flangeFaces = new Set();
         this.wallFaces = new Set();
+        this.wallConflictFaces = new Set();
         this.outerVertexStart = null;
         this.hornVertexCount = 0;
         this.profileRingCount = 0;
@@ -886,7 +888,7 @@ class HornProfile3D {
         }
     }
 
-    wallSection(angle) {
+    wallSection(angle, includeFaces = false) {
         const cosine = Math.cos(angle), sine = Math.sin(angle);
         const segments = [];
         const distance = vertex => vertex.z * sine - vertex.y * cosine;
@@ -913,17 +915,19 @@ class HornProfile3D {
                 }
                 const unique = points.filter((p, i) => points.findIndex(q =>
                     Math.hypot(p.x - q.x, p.y - q.y) < 1e-9) === i);
-                if (unique.length === 2) segments.push(unique);
+                if (unique.length === 2) segments.push(includeFaces ? { points: unique, faceIndex: index } : unique);
             }
         }
         return segments;
     }
 
     wallSectionCrossingAngle() {
+        this.wallConflictFaces.clear();
+        let firstAngle = null;
         const cross = (ax, ay, bx, by) => ax * by - ay * bx;
         for (let angle = 0; angle <= 90; angle += 7.5) {
-            const segments = this.wallSection(angle * Math.PI / 180).map(([a, b]) => ({
-                a, b, minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
+            const segments = this.wallSection(angle * Math.PI / 180, true).map(({ points: [a, b], faceIndex }) => ({
+                a, b, faceIndex, minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
                 minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y)
             })).sort((a, b) => a.minX - b.minX);
             for (let i = 0; i < segments.length; i++) {
@@ -938,17 +942,22 @@ class HornProfile3D {
                     const dx = b.a.x - a.a.x, dy = b.a.y - a.a.y;
                     const t = cross(dx, dy, sx, sy) / denominator;
                     const u = cross(dx, dy, rx, ry) / denominator;
-                    if (t > 1e-7 && t < 1 - 1e-7 && u > 1e-7 && u < 1 - 1e-7) return angle;
+                    if (t > 1e-7 && t < 1 - 1e-7 && u > 1e-7 && u < 1 - 1e-7) {
+                        if (firstAngle === null) firstAngle = angle;
+                        this.wallConflictFaces.add(a.faceIndex);
+                        this.wallConflictFaces.add(b.faceIndex);
+                    }
                 }
             }
         }
-        return null;
+        return firstAngle;
     }
 
     clear() {
         this.vertices = [];
         this.faces = [];
         this.wallFaces = new Set();
+        this.wallConflictFaces = new Set();
         this.outerVertexStart = null;
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
@@ -996,6 +1005,7 @@ class HornProfile3D {
             indices,
             flange: this.flangeFaces && this.flangeFaces.has(index),
             wall: this.wallFaces && this.wallFaces.has(index),
+            conflict: this.wallConflictFaces.has(index),
             flangeEnd: this.flange && this.flangeFaces?.has(index) &&
                 indices.every(i => Math.abs(this.vertices[i].x + this.centerX - this.flange.x) < 1e-7 ||
                     Math.abs(this.vertices[i].x + this.centerX - this.flange.x - this.flange.thickness) < 1e-7) &&
@@ -1030,7 +1040,8 @@ class HornProfile3D {
             const normalLength = Math.hypot(nx, ny, nz);
             const light = normalLength ? Math.abs((nx * 0.35 - ny * 0.45 + nz * 0.82) / normalLength) : 0;
             const brightness = 0.55 + 0.45 * Math.min(1, light);
-            const color = face.flange ? [243, 212, 139] : face.wall ? [128, 161, 35] : [165, 207, 45];
+            const color = face.conflict ? [255, 75, 75]
+                : face.flange ? [243, 212, 139] : face.wall ? [128, 161, 35] : [165, 207, 45];
             ctx.fillStyle = `rgb(${color.map(component => Math.round(component * brightness)).join(',')})`;
             ctx.strokeStyle = ctx.fillStyle;
             ctx.lineWidth = 0.3;
@@ -1060,6 +1071,24 @@ class HornProfile3D {
             ctx.fill();
             ctx.stroke();
             if (face.flangeEnd && holes.length) ctx.restore();
+        }
+        if (this.wallConflictFaces.size) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 75, 75, 0.4)';
+            ctx.strokeStyle = '#ff4b4b';
+            ctx.lineWidth = 1.5;
+            for (const index of this.wallConflictFaces) {
+                ctx.beginPath();
+                this.faces[index].forEach((vertexIndex, corner) => {
+                    const point = vertices[vertexIndex];
+                    if (corner === 0) ctx.moveTo(point.x, point.y);
+                    else ctx.lineTo(point.x, point.y);
+                });
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
         }
         if (this.conflictSegments.length) {
             ctx.save();

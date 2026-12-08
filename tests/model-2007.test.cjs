@@ -58,7 +58,22 @@ test('wall sections detect the 45% compression overlap even when the inner profi
         assert.doesNotThrow(() => validateSections(calculator.results, geometry));
         view.setProfile(calculator.results, Math.PI, [], geometry, null, thickness);
         assert.equal(view.wallSectionCrossingAngle() !== null, shouldCross);
+        assert.equal(view.wallConflictFaces.size > 0, shouldCross);
+        for (const index of view.wallConflictFaces) assert.ok(view.wallFaces.has(index));
+        if (shouldCross) {
+            const colors = [];
+            view.ctx = {
+                clearRect() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
+                fill() { colors.push(this.fillStyle); }, stroke() {}, save() {}, restore() {}
+            };
+            view.draw();
+            assert.ok(colors.includes('rgba(255, 75, 75, 0.4)'));
+            view.wallSectionCrossingAngle();
+            assert.ok(view.wallConflictFaces.size > 0);
+        }
     }
+    view.clear();
+    assert.equal(view.wallConflictFaces.size, 0);
 });
 
 test('STEP snapshot rejects a self-intersecting outer wall', () => {
