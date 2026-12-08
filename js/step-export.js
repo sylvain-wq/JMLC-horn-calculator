@@ -45,10 +45,11 @@ class StepExporter {
     }
 
     static snapshot(data, thickness) {
-        const canvas = document.createElement('canvas');
-        const view = new HornProfile3D(canvas);
         const points = data.referencePoints || data.points;
         const roll = data.geometry ? data.referenceRoll : data.calculator.roll;
+        if (data.geometry) validateGeometrySections(points, data.geometry, roll ? roll.points : []);
+        const canvas = document.createElement('canvas');
+        const view = new HornProfile3D(canvas);
         view.setProfile(points, data.params.F, roll ? roll.points : [], data.geometry, data.flange, thickness);
         if (!view.faces.length || view.outerVertexStart === null) {
             throw new Error('Le STEP exige un profil valide et une épaisseur supérieure à zéro.');

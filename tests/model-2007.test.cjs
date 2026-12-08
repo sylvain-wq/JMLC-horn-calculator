@@ -5,12 +5,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const context = vm.createContext({ window: {} });
-for (const file of ['calculator.js', 'profile3d.js']) {
+for (const file of ['calculator.js', 'profile3d.js', 'export.js', 'step-export.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), context);
 }
-const { Calculator, Single, Dual, Directional, Controlled, Flange } = vm.runInContext(`({
+const { Calculator, Single, Dual, Directional, Controlled, Flange, validateSections, Step } = vm.runInContext(`({
     Calculator: HornCalculator, Single: HornGeometry, Dual: DualHornGeometry,
-    Directional: DirectionalHornGeometry, Controlled: ControlledHornGeometry, Flange: MountingFlange
+    Directional: DirectionalHornGeometry, Controlled: ControlledHornGeometry, Flange: MountingFlange,
+    validateSections: validateGeometrySections, Step: StepExporter
 })`, context);
 const base = {
     c: 344, f_co: 160, d_throat: 25.4, F: Math.PI, T: 1, L_max: 1029,
@@ -26,6 +27,25 @@ function calculate(params) {
     assert.equal(result.success, true, result.message);
     return calculator;
 }
+
+test('compressed noncircular sections are rejected without imposing a fixed expansion minimum', () => {
+    const example = { ...base, f_co: 340, d_throat: 50.8, L_max: 421, throatAngleDegrees: 2,
+        mouthShape: 'rectangle', horizontalExpansion: 100, verticalExpansion: 40 };
+    for (const changes of [{}, { horizontalExpansion: 40, verticalExpansion: 100 }]) {
+        const params = { ...example, ...changes };
+        const calculator = calculate(params);
+        const geometry = new Single(calculator.results, params);
+        assert.throws(() => validateSections(calculator.results, geometry), /géométrie non circulaire se croise/);
+        assert.throws(() => Step.snapshot({ points: calculator.results, calculator, params, geometry }, 1.5),
+            /géométrie non circulaire se croise/);
+    }
+    for (const changes of [{ verticalExpansion: 60 }, { turnAngleDegrees: 90 }]) {
+        const params = { ...example, ...changes };
+        const calculator = calculate(params);
+        const geometry = new Single(calculator.results, params);
+        assert.doesNotThrow(() => validateSections(calculator.results, geometry));
+    }
+});
 
 test('2007 recurrence matches cached coordinates from the published workbook', () => {
     // pavillon_JMLC.xls, entrees_et_calculs!G24:H4027, from petoindominique.fr/gratuit/pavillon_JMLC.zip.

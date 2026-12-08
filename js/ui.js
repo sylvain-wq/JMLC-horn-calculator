@@ -507,6 +507,8 @@ function calculateHorn() {
                     document.getElementById('rectangle_ratio').value = Number((100 * mouth.vertical / mouth.horizontal).toPrecision(10));
                     rectangleRatioEdited = false;
                 }
+                validateGeometrySections(hornData.referencePoints, hornData.geometry,
+                    hornData.referenceRoll ? hornData.referenceRoll.points : []);
                 const project = plane => ({
                     profile: hornData.referencePoints.map(point => hornData.geometry.project(point, plane)),
                     roll: hornData.referenceRoll

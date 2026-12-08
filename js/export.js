@@ -83,6 +83,25 @@ function exportHasCrossings(selected) {
     return false;
 }
 
+function validateGeometrySections(points, geometry, rollPoints = []) {
+    // Include all selectable cuts, mesh-resolution cut angles and throat corners.
+    const angles = new Set([0, 90, 45,
+        ...Array.from({ length: 91 }, (_, angle) => angle),
+        ...Array.from({ length: 13 }, (_, index) => index * 7.5)]);
+    if (geometry.params.throatShape === 'rectangle') {
+        angles.add(Math.atan2(geometry.params.throatHeight, geometry.params.throatWidth) * 180 / Math.PI);
+    }
+    for (const angle of angles) {
+        const plane = angle * Math.PI / 180;
+        if (exportHasCrossings({
+            profile: points.map(point => geometry.project(point, plane)),
+            roll: rollPoints.map(point => geometry.project(point, plane))
+        })) {
+            throw new RangeError(`La géométrie non circulaire se croise à ${Number(angle.toFixed(2))}° : réduisez la compression horizontale/verticale ou le repli.`);
+        }
+    }
+}
+
 function exportShapeSuffix() {
     const params = hornData.exportCalculator.params;
     if (hornData.geometry) return `_${params.mouthShape}${params.transitionVariant === 'controlled' ? '_controlled' : ''}${params.driverExit ? '_driver' : ''}_${HornCalculator.sectionIdentifier(params)}`;
