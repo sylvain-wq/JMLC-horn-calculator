@@ -76,7 +76,7 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0, rotationDegrees 
     ctx.fillRect(0, 0, width, height);
     const image = ctx.createImageData(plotWidth, plotHeight);
     for (let x = 0; x < plotWidth; x++) {
-        const frequency = frequencyAt(1 - x / (plotWidth - 1));
+        const frequency = frequencyAt(x / (plotWidth - 1));
         for (let y = 0; y < plotHeight; y++) {
             const angle = 90 - 180 * y / (plotHeight - 1);
             const db = IdealAperture.levelDb(frequency, angle, aperture, data.params.c, shape, planeDegrees, heightMm);
@@ -145,7 +145,7 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0, rotationDegrees 
         : `${Number(frequency.toPrecision(3))}`;
     ctx.textAlign = 'center';
     for (const fraction of frequencyFractions) {
-        ctx.fillText(frequencyLabel(frequencyAt(1 - fraction)), left + plotWidth * fraction, top + plotHeight + 18);
+        ctx.fillText(frequencyLabel(frequencyAt(fraction)), left + plotWidth * fraction, top + plotHeight + 18);
     }
     ctx.fillText('Hz', left + plotWidth / 2, height - 14);
     ctx.textAlign = 'right';
