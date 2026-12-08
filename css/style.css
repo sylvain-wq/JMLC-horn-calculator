@@ -91,6 +91,11 @@ body {
     stroke-width: 1.7;
 }
 
+.project-link {
+    margin-left: 12px;
+    color: var(--accent);
+}
+
 .visually-hidden {
     position: absolute;
     width: 1px;
