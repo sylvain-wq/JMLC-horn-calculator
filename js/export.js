@@ -5,10 +5,9 @@
 async function exportStep() {
     const field = document.getElementById('wall_thickness');
     if (stepExportBusy) return;
-    if (!hornData || hornData.flangeHoleError || Number.isFinite(hornData.wallCrossingAngle) ||
-        calculationPending || !field.validity.valid || !Number.isFinite(field.valueAsNumber) ||
-        field.valueAsNumber <= 0) {
-        setStepStatus('❌ Attendez un profil valide et entrez une épaisseur supérieure à zéro.', 'error');
+    const reason = stepExportBlockReason();
+    if (reason) {
+        setStepStatus(`❌ ${reason}`, 'error');
         return;
     }
     stepExportBusy = true;

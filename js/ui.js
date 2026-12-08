@@ -40,14 +40,30 @@ function setStepStatus(message, type = '') {
     }
 }
 
-function updateStepExportControls() {
+function stepExportBlockReason() {
     const field = document.getElementById('wall_thickness');
+    if (calculationPending) return 'Attendez la fin du calcul avant d’exporter le STEP.';
+    if (!hornData) return 'Un profil valide est nécessaire pour exporter le STEP.';
+    if (!field.validity.valid || !Number.isFinite(field.valueAsNumber) || field.valueAsNumber <= 0) {
+        return 'Pour exporter un modèle STEP, choisissez une épaisseur de paroi supérieure à zéro.';
+    }
+    if (hornData.flangeHoleError) return 'Corrigez les trous de la flange avant d’exporter le STEP.';
+    if (Number.isFinite(hornData.wallCrossingAngle)) {
+        return `La paroi se croise dans la coupe à ${hornData.wallCrossingAngle}° : réduisez l’épaisseur, la compression ou le repli.`;
+    }
+    return '';
+}
+
+function updateStepExportControls() {
     const button = document.getElementById('export_step_btn');
-    button.disabled = !field.validity.valid || !Number.isFinite(field.valueAsNumber) ||
-        field.valueAsNumber <= 0 || !hornData || !!hornData.flangeHoleError ||
-        Number.isFinite(hornData.wallCrossingAngle) || calculationPending || stepExportBusy;
-    document.getElementById('step_export_help').classList.toggle('step-export-error',
-        button.disabled && !stepExportBusy);
+    const help = document.getElementById('step_export_help');
+    const reason = stepExportBlockReason();
+    button.disabled = !!reason || stepExportBusy;
+    help.textContent = stepExportBusy
+        ? tr('Génération du STEP en cours.', 'STEP generation in progress.')
+        : reason ? localizeMessage(reason) : tr('Le profil et l’épaisseur sont prêts pour l’export STEP.',
+            'The profile and wall thickness are ready for STEP export.');
+    help.classList.toggle('step-export-error', !!reason && !calculationPending && !stepExportBusy);
 }
 
 function updateExportControls() {

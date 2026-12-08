@@ -164,6 +164,8 @@ test('STEP button remains visible and requires a valid positive wall thickness',
         assert.equal(button.hidden, false);
         assert.equal(button.disabled, disabled);
         assert.equal(ui.element('step_export_help').classList.contains('step-export-error'), disabled);
+        assert.match(ui.element('step_export_help').textContent,
+            disabled ? /thickness greater than zero/ : /ready for STEP export/);
     }
 });
 
@@ -173,7 +175,7 @@ test('invalid flange holes disable and block STEP export until corrected', async
     assert.equal(ui.element('export_step_btn').disabled, true);
     await ui.context.exportStep();
     assert.equal(ui.builds.length, 0);
-    assert.match(ui.element('step_export_status').textContent, /valid profile/);
+    assert.match(ui.element('step_export_status').textContent, /Correct the flange holes/);
     vm.runInContext('delete hornData.flangeHoleError; updateStepExportControls()', ui.context);
     assert.equal(ui.element('export_step_btn').disabled, false);
 });
@@ -182,10 +184,23 @@ test('a detected wall crossing disables STEP until the wall is corrected', async
     const ui = createInterface();
     vm.runInContext('hornData.wallCrossingAngle = 30; updateStepExportControls()', ui.context);
     assert.equal(ui.element('export_step_btn').disabled, true);
+    assert.match(ui.element('step_export_help').textContent, /wall intersects itself in the 30° section/);
     await ui.context.exportStep();
     assert.equal(ui.builds.length, 0);
+    assert.match(ui.element('step_export_status').textContent, /wall intersects itself in the 30° section/);
+    vm.runInContext("currentLanguage = 'fr'; updateStepExportControls()", ui.context);
+    assert.match(ui.element('step_export_help').textContent, /paroi se croise dans la coupe à 30°/);
     vm.runInContext('hornData.wallCrossingAngle = null; updateStepExportControls()', ui.context);
     assert.equal(ui.element('export_step_btn').disabled, false);
+});
+
+test('STEP help identifies missing profiles and calculations in progress', () => {
+    const ui = createInterface();
+    vm.runInContext('hornData = null; updateStepExportControls()', ui.context);
+    assert.match(ui.element('step_export_help').textContent, /valid profile/);
+    vm.runInContext('calculationPending = true; updateStepExportControls()', ui.context);
+    assert.match(ui.element('step_export_help').textContent, /calculation to finish/);
+    assert.equal(ui.element('step_export_help').classList.contains('step-export-error'), false);
 });
 
 test('viewer displays errors and clears them after a valid calculation', () => {
