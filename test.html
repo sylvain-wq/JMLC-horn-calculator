@@ -100,7 +100,7 @@
     </div>
 
     <div class="test-section">
-        <h2>Test 9: Angle de gorge personnalisé</h2>
+        <h2>Test 9: Angle moteur natif 2007</h2>
         <div id="test9"></div>
     </div>
 
@@ -155,6 +155,7 @@
         <div id="summary"></div>
     </div>
 
+    <script src="js/driver-exit.js"></script>
     <script src="js/calculator.js"></script>
     <script src="js/profile3d.js"></script>
     <script src="js/directivity.js"></script>
@@ -288,41 +289,43 @@
         try {
             const params = {
                 c: 344,
-                f_co: 50,
-                d_throat: 300,
-                T: 1,
+                f_co: 160,
+                d_throat: 25.4,
+                T: 0,
                 F: Math.PI,
-                L_max: 4089
+                L_max: 1628.9121449581428
             };
             const calculator = new HornCalculator(params);
             calculator.calculate();
             
-            // Valeurs d'Excel (fichier 200Hz example.xls)
+            // Cached values from pavillon_JMLC.xls (2007), sheet entrees_et_calculs.
             const excelExpected = {
-                S_throat: 70686,
-                S_first: 70686,  // B29
-                y_first: 149.698720761317,  // F29
-                x_first: -8.22754626516758   // G29
+                S_throat: Math.PI * 12.7 ** 2,
+                S_first: 506.74606903789487,
+                y_first: 12.7,
+                x_first: 0,
+                x_1000: 407.0526335162831,
+                y_4003: 571.7913489718048
             };
             
             const jsValues = {
                 S_throat: calculator.metadata.S_throat,
                 S_first: calculator.results[0].S,
                 y_first: calculator.results[0].y,
-                x_first: calculator.results[0].x
+                x_first: calculator.results[0].x,
+                x_1000: calculator.results[1000].x,
+                y_4003: calculator.results[4003].y
             };
             
-            const tolerance = 0.01; // 1% tolérance
+            const tolerance = 1e-7;
             const errors = [];
             
             for (let key in excelExpected) {
                 const expected = excelExpected[key];
                 const actual = jsValues[key];
                 const diff = Math.abs(expected - actual);
-                const percent = (diff / Math.abs(expected)) * 100;
-                
-                if (percent > tolerance) {
-                    errors.push(`${key}: Excel=${expected}, JS=${actual.toFixed(2)}, écart=${percent.toFixed(2)}%`);
+                if (diff > tolerance) {
+                    errors.push(`${key}: Excel=${expected}, JS=${actual}, écart absolu=${diff}`);
                 }
             }
             
@@ -353,7 +356,7 @@
                             <td>X point 1</td>
                             <td>${excelExpected.x_first.toFixed(2)}</td>
                             <td>${jsValues.x_first.toFixed(2)}</td>
-                            <td>${((Math.abs(excelExpected.x_first - jsValues.x_first) / Math.abs(excelExpected.x_first)) * 100).toFixed(4)}%</td>
+                            <td>${Math.abs(excelExpected.x_first - jsValues.x_first).toFixed(9)} mm</td>
                         </tr>
                     </table>
                     <p class="info">Les valeurs correspondent avec Excel! 🎉</p>
@@ -411,7 +414,7 @@
         const test6 = document.getElementById('test6');
         try {
             const params = {
-                c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 4089
+                c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 1000
             };
             const endpoints = [90, 360].map(turnAngleDegrees => {
                 const calculator = new HornCalculator({ ...params, turnAngleDegrees });
@@ -422,8 +425,8 @@
                 const turn = (last.angle - points[0].angle) * 180 / Math.PI;
                 if (Math.abs(turn - turnAngleDegrees) > 1e-8) throw new Error('Angle final incorrect');
                 if (points[points.length - 2].angle >= last.angle) throw new Error('Premier passage incorrect');
-                const csvLast = calculator.exportAsCSV().trim().split('\n').pop();
-                if (!csvLast.startsWith(`${last.x.toFixed(2)},${last.y.toFixed(2)},`)) {
+                const csvLast = calculator.exportAsCSV().trim().split('\n').pop().split(',').map(Number);
+                if (Math.abs(csvLast[0] - last.x) > 1e-8 || Math.abs(csvLast[1] - last.y) > 1e-8) {
                     throw new Error('Le dernier point exporté est incorrect');
                 }
                 return last;
@@ -504,30 +507,27 @@
             const params = {
                 c: 344, f_co: 50, d_throat: 300, T: 1, F: Math.PI, L_max: 4089, turnAngleDegrees: 90
             };
-            const ends = [0, 11.77, 20].map(throatAngleDegrees => {
+            const ends = [0, 2, 40].map(throatAngleDegrees => {
                 const calculator = new HornCalculator({ ...params, throatAngleDegrees });
                 const result = calculator.calculate();
                 if (!result.success) throw new Error(result.message);
                 const [first, second] = result.data;
                 const tangent = Math.atan2(second.y - first.y, second.x - first.x) * 180 / Math.PI;
-                if (Math.abs(tangent - throatAngleDegrees) > 1e-8 ||
+                if (Math.abs(tangent - result.metadata.initialTangent * 180 / Math.PI) > 1e-8 ||
                     Math.abs(first.x) > 1e-10 || Math.abs(first.y - params.d_throat / 2) > 1e-10) {
                     throw new Error(`Géométrie de gorge incorrecte à ${throatAngleDegrees}°`);
                 }
-                const epsilon = 0.001;
-                const h = z => calculator.calculateHalfLength(
-                    calculator.calculateWavefrontArea(z, result.metadata.S_throat, result.metadata.m, result.metadata.effectiveT),
-                    params.F
-                );
-                const slope = (h(epsilon) - h(-epsilon)) / (2 * epsilon);
-                if (Math.abs(slope - Math.sin(throatAngleDegrees * Math.PI / 180)) > 1e-8) {
-                    throw new Error(`Expansion incorrecte à ${throatAngleDegrees}°`);
+                const capHeight = params.d_throat / 2 * Math.tan(throatAngleDegrees * Math.PI / 720);
+                const expectedArea = Math.PI * ((params.d_throat / 2) ** 2 + capHeight ** 2);
+                if (Math.abs(result.metadata.initialWavefrontArea - expectedArea) > 1e-7 ||
+                    result.metadata.effectiveT !== params.T) {
+                    throw new Error(`Front initial ou facteur T incorrect à ${throatAngleDegrees}°`);
                 }
                 if (throatAngleDegrees === 0 && result.metadata.R !== null) {
                     throw new Error('Le front à 0° devrait être plan');
                 }
                 const text = calculator.exportAsText();
-                if (!text.includes(`Demi-angle de gorge: ${throatAngleDegrees.toFixed(2)}° (personnalisé)`) ||
+                if (!text.includes(`Angle moteur (front initial): ${throatAngleDegrees.toFixed(2)}°`) ||
                     !text.includes(`Facteur de horn T: ${result.metadata.effectiveT}`)) {
                     throw new Error('Paramètres incorrects dans l’export texte');
                 }
@@ -535,7 +535,7 @@
                 const exportedFirst = csv[1].split(',').map(Number);
                 const exportedSecond = csv[2].split(',').map(Number);
                 const exportedAngle = Math.atan2(exportedSecond[1] - exportedFirst[1], exportedSecond[0] - exportedFirst[0]) * 180 / Math.PI;
-                if (Math.abs(exportedAngle - throatAngleDegrees) > 0.0001) {
+                if (Math.abs(exportedAngle - tangent) > 0.0001) {
                     throw new Error(`Angle exporté incorrect à ${throatAngleDegrees}°`);
                 }
                 return result.data[result.data.length - 1];
@@ -543,11 +543,11 @@
             if (ends[0].z === ends[1].z || ends[1].z === ends[2].z) {
                 throw new Error('Le profil ne change pas avec l’angle');
             }
-            const invalid = new HornCalculator({ ...params, throatAngleDegrees: 20.01 }).calculate();
+            const invalid = new HornCalculator({ ...params, throatAngleDegrees: 40.01 }).calculate();
             if (invalid.success) throw new Error('L’angle hors limites a été accepté');
-            for (const throatAngleDegrees of [11.77, 20]) {
+            for (const throatAngleDegrees of [2, 40]) {
                 const calculator = new HornCalculator({
-                    ...params, f_co: 20000, d_throat: 5, L_max: 3, throatAngleDegrees
+                    ...params, f_co: 20000, d_throat: 1, L_max: 3, throatAngleDegrees
                 });
                 const result = calculator.calculate();
                 if (!result.success) throw new Error(result.message);
@@ -556,12 +556,12 @@
                     const first = csv[1].split(',').map(Number);
                     const second = csv[2].split(',').map(Number);
                     const tangent = Math.atan2(second[1] - first[1], second[0] - first[0]) * 180 / Math.PI;
-                    if (Math.abs(tangent - throatAngleDegrees) > 0.001) {
+                    if (Math.abs(tangent - result.metadata.initialTangent * 180 / Math.PI) > 0.001) {
                         throw new Error(`Angle exporté imprécis en ${unit} à haute fréquence`);
                     }
                 }
             }
-            test9.textContent = '✅ Tangente, diamètre de gorge, expansion et export à 0°, 11,77° et 20° vérifiés';
+            test9.textContent = '✅ Front initial 2007, T inchangé, gorge et exports à 0°, 2° et 40° vérifiés';
             test9.className = 'success';
             results.push({ name: 'Angle de gorge', status: 'success' });
         } catch (error) {
@@ -845,7 +845,7 @@
                 if (Math.abs(axis.metadata.S_throat - params.throatWidth * params.throatHeight) > 1e-8 ||
                     axis.results[0].x !== 0) throw new Error('Surface ou plan de gorge incorrect');
             }
-            if (axes[0].metadata.theta_0 === axes[1].metadata.theta_0 ||
+            if (axes[0].metadata.initialTangent === axes[1].metadata.initialTangent ||
                 axes[0].metadata.maxLength === axes[1].metadata.maxLength) {
                 throw new Error('Les deux axes ne sont pas calculés indépendamment');
             }
@@ -900,15 +900,15 @@
             if (equalPairs.some(point => point.x !== point.vertical.x || point.y !== point.vertical.y)) {
                 throw new Error('La gorge carrée devrait produire des axes identiques');
             }
-            const manualAxes = HornCalculator.axisParameters({ ...params, throatAngleDegrees: 10 }).map(p => {
+            const manualCalculators = HornCalculator.axisParameters({ ...params, throatAngleDegrees: 10 }).map(p => {
                 const calculator = new HornCalculator(p);
                 if (!calculator.calculate().success) throw new Error('Calcul personnalisé impossible');
-                return calculator.results;
+                return calculator;
             });
-            const manualPairs = DualHornGeometry.pairAxes(manualAxes[0], manualAxes[1]);
+            const manualPairs = DualHornGeometry.pairAxes(manualCalculators[0].results, manualCalculators[1].results);
             const firstV = manualPairs[0].vertical, nextV = manualPairs[1].vertical;
             const tangent = Math.atan2(nextV.y - firstV.y, nextV.x - firstV.x) * 180 / Math.PI;
-            if (!Number.isFinite(tangent) || Math.abs(tangent - 10) > 0.001) {
+            if (!Number.isFinite(tangent) || Math.abs(tangent - manualCalculators[1].metadata.initialTangent * 180 / Math.PI) > 0.001) {
                 throw new Error('La synchronisation doit conserver la tangente initiale verticale');
             }
             let rejected = false;
@@ -957,7 +957,7 @@
                 let refIndex = 0, newError = 0, oldError = 0;
                 for (let i = 0; i <= 100; i++) {
                     const index = Math.round(i * (points.length - 1) / 100);
-                    const t = progress[index];
+                    const t = DualHornGeometry.matchingProgress(progress[index], progress, refProgress);
                     while (refIndex < refProgress.length - 2 && refProgress[refIndex + 1] < t) refIndex++;
                     const fraction = (t - refProgress[refIndex]) / (refProgress[refIndex + 1] - refProgress[refIndex]);
                     const a = reference.results[refIndex], b = reference.results[refIndex + 1];
@@ -1420,6 +1420,61 @@
                     }
                 } finally {
                     importedShapedDrilled.delete();
+                }
+                for (const [throatShape, mouthShape, transitionVariant, driverAdapter] of [
+                    ['round', 'pi', 'current'], ['round', 'rectangle', 'current'],
+                    ['rectangle', 'pi', 'current'], ['rectangle', 'rectangle', 'current'],
+                    ['round', 'iwata', 'controlled'], ['rectangle', 'rectangle', 'controlled'],
+                    ['round', 'pi', 'current', true], ['rectangle', 'rectangle', 'current', true]
+                ]) {
+                    output.textContent = `Test STEP 2007 : ${throatShape} → ${mouthShape} (${transitionVariant}${driverAdapter ? ', départ compensé' : ''})…`;
+                    const params = {
+                        c: 344, f_co: 1100, d_throat: 25.4, F: Math.PI, T: 1, L_max: 105,
+                        throatAngleDegrees: 2, turnAngleDegrees: ['pi', 'iwata'].includes(mouthShape) && throatShape === 'round' ? 360 : 90,
+                        throatShape, mouthShape, throatWidth: 25.4, throatHeight: 12.7,
+                        horizontalExpansion: 100, verticalExpansion: 100, flangeThickness: 3,
+                        transitionVariant, iwataRatio: 60,
+                        driverExit: driverAdapter ? { preset: 'manual', value: 21, convention: 'included' } : null
+                    };
+                    const axes = HornCalculator.axisParameters(params).map(p => {
+                        const calculator = new HornCalculator(p);
+                        const result = calculator.calculate();
+                        if (!result.success) throw new Error(result.message);
+                        return calculator;
+                    });
+                    const points = axes.length === 2
+                        ? DualHornGeometry.pairAxes(axes[0].results, axes[1].results) : axes[0].results;
+                    const geometry = transitionVariant === 'controlled'
+                        ? new ControlledHornGeometry(points, params) : axes.length === 2
+                        ? mouthShape === 'rectangle' ? new DirectionalHornGeometry(points, params)
+                            : new DualHornGeometry(points, params)
+                        : mouthShape === 'pi' ? null : new HornGeometry(points, params);
+                    const flange = new MountingFlange(throatShape, 100, 100, 3, points, geometry,
+                        throatShape === 'round' ? { name: 'bc3', diameter: 6.6, rotation: 0 }
+                            : { name: 'corners', count: 4, offsetX: 35, offsetY: 35, diameter: 6.6 });
+                    const data = { referencePoints: points, points, params: axes[0].params,
+                        calculator: axes[0], geometry, flange };
+                    const generated = await StepExporter.build(StepExporter.snapshot(data, 1.5));
+                    const imported = await cad.importSTEP(generated.blob);
+                    try {
+                        const volume = StepExporter.checkSolid(imported, oc, cad);
+                        if (Math.abs(volume - generated.volume) > generated.volume * 1e-6) {
+                            throw new Error('Volume STEP 2007 réimporté incorrect');
+                        }
+                        for (const hole of flange.holes) {
+                            const probe = cad.makeCylinder(hole.radius * 0.9, 3,
+                                [flange.x, hole.y, hole.z], [1, 0, 0]);
+                            const obstruction = imported.intersect(probe);
+                            try {
+                                if (cad.measureVolume(obstruction) > 1e-5) throw new Error('Trou STEP 2007 obstrué');
+                            } finally {
+                                obstruction.delete();
+                                probe.delete();
+                            }
+                        }
+                    } finally {
+                        imported.delete();
+                    }
                 }
                 for (const flangeThickness of [0, 15]) {
                     const params = { c: 344, f_co: 1100, d_throat: 25.4, T: 1, F: Math.PI,

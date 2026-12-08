@@ -2,7 +2,14 @@
 
 An interactive web application for designing and visualizing exponential and hyperbolic acoustic horn profiles.
 
-**Based on J.M. Le Cléac'h's original calculator (1998)**
+**Based on J.M. Le Cléac'h's corrected calculator (2007)**
+
+## What's New
+
+- The reference calculation now follows the corrected 2007 spreadsheet. Its native driver angle replaces the former custom throat half-angle; review existing parameter sets.
+- An optional physical compression-driver exit adjustment adds sourced presets and a custom angle, with automatic geometric compensation. It is not acoustic optimization.
+- An experimental controlled transition is available for noncircular shapes; it does not guarantee a globally C2 surface or improved acoustic performance.
+- STEP bore validation, exports, and documentation have been updated for the new geometry.
 
 ## ✨ Features
 
@@ -14,13 +21,13 @@ An interactive web application for designing and visualizing exponential and hyp
   - Cutoff frequency (20–20,000 Hz)
   - Round throat: diameter; rectangular throat: width and height (0.01–500 mm)
   - Horn type: Hypex | Exponential | Hyperbolic
-  - Throat half-angle: automatic or custom from 0° to 20°
+  - Native 2007 driver angle: 0° to 40°, default 2°; controls the initial wavefront, not the wall tangent or T
   - Optional mounting flange: outer diameter for a round throat, outer width and height for a rectangular throat, and thickness
   - Mouth shape: round, square, rectangular, or Iwata-inspired, selected using icons
   - Rectangle: independent horizontal and vertical expansions (25–300%)
   - Iwata: height-to-width ratio (20–200%, 60% by default)
   - Displayed 2D section and exported section: independently adjustable angles from 0° to 90°
-  - Fold angle (45° to 360°, measured from the initial tangent)
+  - Fold angle (45° to 360°, measured from the 2007 zero-angle reference, or from the flange-horn junction)
   - Optional rolled-edge closure
   - Reference length calculated automatically from frequency to determine the calculation step
 
@@ -82,9 +89,11 @@ The number of exported points can be adjusted with a slider or numeric field, be
 
 The unit selector converts lengths, areas, and text/CSV exports; calculations remain internally in millimeters. The speed of sound remains expressed in m/s. The 3D view's wall thickness adds an outer surface along the mesh normals and closes the edges at the throat and mouth. The calculated inner profile, 2D dimensions, directivity, and exports remain unchanged. The flange retains its dimensions. This representation is approximate at corners and folds; it does not detect material intersections or validate flange connections or manufacturing.
 
-The optional flange contains the beginning of the profile: the entered throat dimensions apply to its driver-side face, and the horn continues from the end of its thickness without overlap. The junction is at X = 0 and the flange is on the left. The JMLC curve and its angle remain continuous at the junction; the requested fold angle is measured from this junction. The overall length includes the flange; depending on geometry and fold, the mouth dimensions may vary slightly. Its outer contour must surround the profile throughout its thickness. The throat is flat when the flange is enabled; without a flange, the original calculation remains unchanged. Section exports and reports retain the complete inner profile, including the portion passing through the flange, but not its outer contour. The geometry between the axes remains approximate, especially in directional mode; areas, angles, dimensions, and mounting must be checked before manufacturing.
+The optional flange contains the beginning of the profile: the entered throat dimensions apply to its driver-side face, and the horn continues from the end of its thickness without overlap. The junction is at X = 0 and the flange is on the left. The JMLC curve and its angle remain continuous at the junction; the requested fold angle is measured from this junction. The overall length includes the flange; depending on geometry and fold, the mouth dimensions may vary slightly. Its outer contour must surround the profile throughout its thickness. The geometric throat lies in a plane, with or without a flange; this does not imply a plane acoustic wavefront. Section exports and reports retain the complete inner profile, including the portion passing through the flange, but not its outer contour. The geometry between the axes remains approximate, especially in directional mode; areas, angles, dimensions, and mounting must be checked before manufacturing.
 
 STEP is an exception to section exports: it contains the complete wall volume and, if enabled, the flange, fused into a single verified CAD solid. The flange's own diameter and thickness remain unchanged. The button is enabled when a valid profile and a strictly positive wall thickness are available. STEP is always in millimeters and uses the geometry at the start of export, regardless of the section and number of points selected for XY exports. It uses the 3D view's discretization: round profiles are constructed by revolution, other shapes are faceted. Intersecting or unclosed geometry, or geometry producing multiple solids, is rejected with an explicit message. In Onshape or other CAD software, importing the STEP produces a base part, not the calculator's parametric history. These checks do not constitute acoustic or manufacturing validation. The optional STEP test in `test.html` checks volumes, reimport, and preservation of the inner passage.
+
+For each drilled hole, STEP checks the material before cutting and verifies that the complete bore is empty afterward. The difference between the before/after whole-solid volumes uses a relative tolerance of 1e-6 at the whole-solid scale, rather than at the much smaller hole-volume scale.
 
 If the hole pattern is incompatible with the throat or flange, the viewer warns that the flange is previewed without holes. STEP export is disabled until the pattern is corrected; section exports remain available because they exclude the flange.
 
@@ -98,11 +107,21 @@ Faceted shapes retain their edges during fusion: automatic cleanup of coplanar f
 
 After generation, click “Download prepared STEP”. The explicit link avoids relying on an automatic download after a long CAD operation. Changing the parameters or thickness invalidates the prepared file; if generation is in progress, its result is discarded with a warning. Regenerate it before downloading. The STEP interface tests in `tests/step-export.test.cjs` run with `node --test`, without loading the CAD engine.
 
-For a rectangular throat of width W and height H, two distinct JMLC profiles are calculated with the common throat area `S₀ = W × H`, respective half-dimensions `W/2` and `H/2`, and factors `F_H = 4H/W` and `F_V = 4W/H`. In custom-angle mode, factor T is recalculated separately for each axis. The profiles are progressively connected according to their fold progression; their corresponding Z distances may differ. The numerical calculation can briefly reverse the angle: synchronization uses its cumulative maximum with a small distance term (0.0001 rad) to avoid repeated points. The axes and interpolated geometry are a theoretical extension, **not a validated 3D acoustic simulation**.
+For a rectangular throat of width W and height H, two distinct reference profiles use the common planar throat area `W × H`, respective half-dimensions `W/2` and `H/2`, and factors `F_H = 4H/W` and `F_V = 4W/H`. The 2007 recurrence is adapted by replacing `2πr` with `2Fr` and scaling the initial cap area by F. This is a homothetic per-direction construction, not the exact surface area of a rectangular acoustic wavefront. The same driver angle and unchanged T apply to both axes. The profiles are progressively connected according to their fold progression; their corresponding Z distances may differ. Synchronization uses the cumulative maximum angle with a small distance term (0.0001 rad) to avoid repeated points. The axes and interpolated geometry are a theoretical extension, **not a validated 3D acoustic simulation**.
 
-For a rectangular throat and mouth, the “Transition model” selector defaults to **experimental directional profiles**; the previous interpolation of the two axes remains available. Directional profiles apply the same reference law to planes spaced 5° apart, as well as the plane passing through the throat corner; other directions are interpolated. The profiles are connected according to their fold progression, and expansions remain geometric transformations. The directional reference is an assumption derived from the spreadsheet, not a 3D solution it provides: better numerical agreement with it does not demonstrate acoustic validity or the absence of intersections. The local comparison chart `export\validation-rotation-jmlc.html` reproduces the case studied at 800 Hz and describes its limitations.
+For a rectangular throat and mouth, the “Transition model” selector defaults to **experimental directional profiles**; the previous interpolation of the two axes remains available. Directional profiles apply the same reference law to planes spaced 5° apart, as well as the plane passing through the throat corner; other directions are interpolated. Both connection models anchor the first segment of each reference profile to preserve its native throat tangent, then connect the remaining fold progression. Expansions remain geometric transformations. The directional reference is an assumption derived from the spreadsheet, not a 3D solution it provides: better numerical agreement with it does not demonstrate acoustic validity or the absence of intersections. The historical comparison chart `export\validation-rotation-jmlc.html` predates the 2007 migration and is not a validation of the current engine.
 
 For a round throat, the reference is the circular JMLC calculation. The square mouth is now progressively connected to this round throat; unlike the old square mode, the throat area is therefore circular. Rectangle percentages independently multiply the half-dimensions of the reference profiles at their equivalent section. Its height-to-width ratio field adjusts vertical expansion while keeping the horizontal expansion unchanged; a ratio requiring vertical expansion outside 25–300% is rejected. For Iwata, the contour gradually evolves toward a rounded superellipse with an axial offset of the sides. This is a parametric construction inspired by images, **not a reproduction or an authentic Iwata formula**.
+
+#### Optional controlled transition
+
+“Noncircular construction” offers **Controlled C2 transition (experimental)** whenever the throat or mouth is noncircular. The current model remains the default and is retained for comparison. The controlled variant uses the circular reference, or the paired reference axes for a rectangular throat; it does not use the experimental directional interpolation.
+
+The deformation parameter is `q(t) = 10t³ − 15t⁴ + 6t⁵`, where t is the normalized reference radius (geometric mean of the two radii for a rectangular throat). At the widest reference section, q reaches 1 and remains there along the rollback: the contour no longer morphs back toward the throat shape. First and second derivatives of q vanish at both transition endpoints. This describes the deformation law, **not a guarantee that the whole meshed surface is C2**, especially at rectangular corners.
+
+Projected area and height/width ratio interpolate logarithmically between throat-shape and target-shape factors applied to each reference section. The initial area factor is π for a round throat and 4 for a rectangular throat; the final factor is π for round/Iwata-inspired mouths, 4 for square mouths, and `4 × horizontal expansion × vertical expansion` for rectangular mouths (expansions as fractions). Half-dimensions are normalized by the interpolated contour's area coefficient. Throat dimensions and equivalent-aperture dimensions match the existing two-axis/geometric construction. The Iwata-inspired axial sweep is removed; rectangular-throat reference axes may still have different X coordinates. Subsequent reference radii continue evolving, so neither physical section area nor every dimension is frozen on the rollback.
+
+This variant controls geometric assumptions; it is **not an acoustically optimized horn, a true Iwata model, or a 3D wavefront solution**. It does not guarantee less peak curvature, constant directivity, or better air coupling. The quintic law can concentrate deformation in the middle of the transition. Intersections remain possible and must be checked. It currently keeps the rollback open: roll closure is disabled explicitly; switch back to the current round-throat model to use it. 2D sections, 3D meshes, text/report exports and STEP all use the selected variant; S, h and angle remain reference metadata. Ideal directivity plots can remain identical because the equivalent-aperture dimensions are retained; they cannot rank the acoustic performance of the variants.
 
 The Iwata ratio is height divided by width at the equivalent section before the roll. For a round throat, this is defined by the maximum radius of the reference profile; for a rectangular throat, it is the section where the product of the half-dimensions of the two connected profiles is greatest. Changing the ratio preserves the area **projected perpendicular to the axis**, equal respectively to πr² or π·half-width·half-height of the reference profiles at that section. The curved edge is not planar: this projected area does not necessarily represent the physical opening. The 3D view is meshed and remains approximate; none of these shapes is validated for manufacturing.
 
@@ -110,8 +129,26 @@ The 2D viewer and export area each have an independent slider to select their se
 
 The directivity maps assume a uniformly excited planar aperture in an infinite baffle, in the far field: a circular aperture for a round mouth and an ideal rectangular aperture for other shapes. The dimensions used are those of the equivalent section described above. This model does not account for rounded corners or curved edges and does not necessarily represent the physical mouth. The horizontal and vertical planes may differ; the diagonal plane is a section at 45° between them. The maps show levels relative to the axis between −90° and +90°, with 15° graduations; values below −40 dB are visually clipped. Frequency is logarithmic, from the cutoff frequency to 20 kHz. The model simulates neither the room, reflections, nor the actual acoustic geometry; it does not predict absolute gain or actual acoustic reinforcement.
 
-The throat angle is the half-angle between the axis and a wall. In automatic mode, it is calculated as in the spreadsheet. In custom mode, factor T is recalculated and the selected expansion type is no longer enforced; the resulting factor can exceed 1. The profile starts at the specified throat radius, with a tangent at the chosen angle. At 0°, the initial radius is infinite (plane wavefront). This adaptation is a theoretical extension, not validated acoustically or for manufacturing.
-In custom mode or with a roll, coordinates in the table, report, and text/CSV exports are displayed to nine decimal places to preserve small segments, including in inches.
+The driver angle is the native 2007 spreadsheet input (full angle, halved in its spherical-cap formula), default 2°. The UI restricts it to 0–40°. At 0°, the initial wavefront is plane; no infinite radius is evaluated. Changing this input does not force the initial wall tangent and does not change T. The calculated first-segment tangent is reported separately. This intentionally replaces the historical custom half-angle control: old parameter sets must be reviewed, not reused with the former angle interpretation.
+Coordinates in the table, report, and text/CSV exports use nine decimal places when the driver angle is specified or a roll is present, preserving small segments, including in inches.
+
+#### Physical compression-driver exit
+
+A separate **Physical compression driver exit** selector offers 30 sourced driver entries and manual input. It defaults to **No compensation**, leaving the native calculation unchanged. A side-view SVG distinguishes wall-to-axis half-angle θ from full included angle 2θ. This is not the native 2007 wavefront-angle input.
+
+The catalog uses numeric facts from the publicly indexed excerpts of the [AVSForum discussion](https://www.avsforum.com/threads/compression-driver-exit-seos-horn-flare-angle-question.3318474/), supplemented by the [FaitalPro HF10AK](https://faitalpro.com/en/products/HF_Drivers/product_details/index.php?id=502010110), [HF108R](https://faitalpro.com/en/products/HF_Drivers/product_details/index.php?id=502010175), and [Radian 850PB manufacturer sheet](https://www.toutlehautparleur.com/media/catalog/product/datasheet/radian/850PB.pdf). The complete AVSForum page was not accessible during implementation; forum facts are not manufacturer verification. Angle provenance is retained in metadata and reports; the UI simply warns that values may be incorrect and must be checked against manufacturer specifications. In particular, FaitalPro's 21°/31° convention remains unspecified; it is **not automatically divided by two**. Unknown conventions must be selected explicitly before calculation. The forum's `10+°` and inconsistent `12°60′` entries have no automatic numeric value. Published values and manual overrides remain distinguishable.
+
+Selecting a catalog model also fills its default round-throat diameter, converted to the current length unit (HF10AK: 25.4 mm / 1 inch). All 30 entries have diameter defaults. Later edits, unit/language changes, **Custom**, and **No compensation** do not reapply the default. Throat shape, rectangular throat dimensions and crossover settings are not changed. Metric specifications take precedence over rounded inch labels: for example, [B&C DE920TN](https://old.bcspeakers.com/en/products/hf-driver/archive/de920tn) specifies 36 mm, [BMS 4555](https://bmsspeakers.com/product/1-5-high-frequency-compression-driver/) 38 mm, and the [JBL 2450 sheet](https://adn.harmanpro.com/product_documents/documents/7606_1574031416/2450_original.pdf) 49 mm. Other diameter references include [Beyma SMC-65Nd](https://www.beyma.com/en/products/c/compression-driver/1SMC65ND8R/driver-smc-65nd-8-oh/), [Celestion CDX1-1745](https://celestion.com/product/CDX1-1745/) and [Radian 950](https://radianaudio.com/products/950pb-4-dia-2-exit-compression-driver). These are editable defaults, not dimensional inspection of a specific driver.
+
+Enabling this feature compensates the beginning of the horn itself, starting at the driver plane, including inside the flange when present. It preserves the throat diameter and imposes entry slope tan(θ), with zero entry curvature. Half-angle is restricted to 0–85°. **There is no axial-length input, no hidden fixed-length neck and no added adapter part.** A monotone parametric quintic Bézier replaces the initial reference region and rejoins an unchanged native JMLC point, matching its outgoing segment slope and a local finite-difference estimate of d²y/dx².
+
+The join is selected automatically by a numerical search minimizing the integrated squared change in d²y/dx² relative to the reference profile. Bézier handles are limited by the available axial/radial space to prevent narrowing. The search uses a coarse native-point grid followed by local refinement, and 64 cosine-spaced quadrature intervals per candidate; the output uses 128 cosine-spaced segments. These are numerical resolutions, not physical length settings. The compensated region can be substantial when the requested angle differs greatly from the reference. If no admissible compensation exists, calculation fails explicitly; there is no silent return to the native profile. This is a geometric fitting criterion, **not acoustic optimization**, and it does not guarantee a globally optimal fit or analytical C2 continuity of the discretized manufacturing geometry.
+
+Each downstream JMLC reference profile retains **both its X coordinates and radii**, without translation; T and the native initial-wavefront input are unchanged. Section pairings can change for rectangular throats. Both axes receive the same wall half-angle; a diagonal rectangular section does not generally have that same tangent. Directional reference profiles receive the same automatic compensation, and their compensation boundaries are synchronized during pairing. Text/CSV/report exports identify reference metadata and compensation. Export simplification retains the boundary and its neighboring samples; the 3D mesh adds dedicated prefix sampling and boundary neighbors to avoid destabilizing wall normals. The obsolete `driverExit.length` field, if present in older inputs, is ignored and not retained in normalized settings.
+
+Known limitation: STEP export of a compensated rectangular throat with a drilled flange can fail its CAD checks. Such exports are rejected; a successful preview does not validate the STEP solid.
+
+Z, S, h and the fold angle remain **unadapted 2007 reference quantities**, interpolated through the compensated region; they do not represent its actual acoustic wavefront or path length. With a flange, the fold setting retains its pre-compensation reference and is no longer a measurement from the modified physical flange junction. The ideal directivity maps cannot validate this compensation. Confirm the driver geometry, check intersections and STEP, and use acoustic simulation or measurements before claiming improved coupling.
 
 ## 📐 Mathematical Equations
 
@@ -122,22 +159,24 @@ S(z) = S₀ × [cosh(mz/2000) + T×sinh(mz/2000)]²
 ```
 
 Where:
-- **S₀** = throat area (mm²)
+- **S₀** = initial curved wavefront area (mm²), distinct from the planar throat opening
 - **m** = 4π·f_co/c (flare coefficient)
 - **T** = horn type factor
   - Hypex: 0.707
   - Exponential: 1.0
   - Hyperbolic: 0
-- **z** = axial distance from the throat (mm)
+- **z** = curvilinear construction distance from the throat (mm), not Cartesian X
 - **cosh/sinh** = hyperbolic functions
 
-In custom-angle mode, with `h₀ = throat diameter / 2` and `α` the half-angle:
+For the circular 2007 reference, with `r₀ = throat diameter / 2` and `β` the full driver angle:
 
 ```
-T = 2000 × sin(α) / (m × h₀)
+R₀ = r₀ / sin(β/2)               (infinite at β = 0)
+capHeight = r₀ × tan(β/4)
+S₀ = π × (r₀² + capHeight²)
 ```
 
-This relation sets `dh/dz` at the throat to `sin(α)`, with `z` and `h` in mm. Coordinates are then integrated at the calculation step size from this tangent.
+The geometric profile starts at `(0, r₀)` without a flange. T remains the selected expansion factor. Unlike the 1998 construction, the equivalent radius h below is not used as the wavefront's curvilinear half-length throughout the profile.
 
 ### Profile Half-Width
 
@@ -155,6 +194,19 @@ y(z) = Σ [Δz × sin(θ(z))]
 ```
 
 Where **θ(z)** is the profile angle at each segment.
+
+The 2007 recurrence initializes `e₀ = θ₀ = 0`, `e₁ = h₁ - h₀`, and `e₂ = h₂ - h₁ - e₁`. Here h is the equivalent radius of the wavefront, not the profile coordinate y. From the third step:
+
+```
+Cᵢ = Sᵢ - (2√Sᵢ₋₁ - √Sᵢ₋₂)²
+rᵢ = 3yᵢ₋₁ - 3yᵢ₋₂ + yᵢ₋₃
+eᵢ = Cᵢ / (2πrᵢ)
+θᵢ = θᵢ₋₁ + eᵢ/Δz
+xᵢ = xᵢ₋₁ + Δz cos(θᵢ)
+yᵢ = yᵢ₋₁ + Δz sin(θᵢ)
+```
+
+The recurrence is extended beyond the workbook's stored rows when needed to reach the selected fold angle; the final segment is interpolated to that angle. Invalid numerical values or an axis crossing are rejected explicitly. `tests/model-2007.test.cjs` compares stored coordinates from the published [2007 workbook](https://www.petoindominique.fr/gratuit/pavillon_JMLC.zip), and checks the supported throat/mouth combinations. These checks are numerical and geometric, not acoustic validation.
 
 ## 📁 Project Structure
 
@@ -246,13 +298,13 @@ Length: ~1000 mm
 
 ## 📖 References
 
-- **Original author**: J.M. Le Cléac'h, 1998
+- **Original author**: J.M. Le Cléac'h, corrected spreadsheet 2007
 - **Subject**: Design of exponential-hyperbolic acoustic horns
 - **Application**: Extreme low-frequency loudspeakers (20–500 Hz)
 
 ## 📝 License
 
-Application created from the 1998 JMLC calculator.
+Application originally created from the 1998 JMLC calculator; geometric calculation migrated to the 2007 spreadsheet.
 For personal and educational use.
 
 ## 🤝 Contributing

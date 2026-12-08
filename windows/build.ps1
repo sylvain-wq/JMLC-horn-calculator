@@ -9,6 +9,7 @@ $files = @(
     'index.html',
     'css/style.css',
     'js/calculator.js',
+    'js/driver-exit.js',
     'js/profile3d.js',
     'js/directivity.js',
     'js/i18n.js',

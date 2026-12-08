@@ -325,6 +325,21 @@ body {
     margin-bottom: 20px;
 }
 
+.driver-exit-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px;
+    align-items: center;
+    gap: 8px;
+}
+
+.driver-exit-diagram { width: 100%; color: var(--text); }
+.driver-exit-diagram path { fill: none; stroke-width: 2; }
+.driver-wall { stroke: #a5cf2d; }
+.driver-axis { stroke: currentColor; stroke-dasharray: 4 3; }
+.driver-angle { stroke: #f3ad46; }
+.driver-plane { stroke: currentColor; stroke-dasharray: 2 3; }
+.driver-exit-diagram text { fill: currentColor; font-size: 24px; }
+
 .control-group {
     border: 1px solid var(--accent);
     border-radius: 4px;

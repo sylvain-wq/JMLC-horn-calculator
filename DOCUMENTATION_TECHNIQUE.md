@@ -42,7 +42,7 @@ constructor(params)
 // Initialise avec paramètres acoustiques
 
 calculateInitialParams()
-// Retourne: {S_throat, delta_z, m, R, theta_0}
+// Retourne: {S_throat, initialWavefrontArea, delta_z, m, R, theta_0, initialTangent, effectiveT, throatAngleDegrees}
 
 calculateWavefrontArea(z, S_throat, m, T)
 // Calcule S(z) = S₀ × [cosh(mz/2000) + T×sinh(mz/2000)]²
@@ -132,33 +132,47 @@ hornData {
 
 ## 🧮 Algorithmes Clés
 
-### Itération Principale
+### Itération Principale (tableur 2007)
+
+Le paramètre `throatAngleDegrees` est l'angle moteur complet du tableur (2° par défaut, plage UI 0–40°). Il définit la calotte initiale, pas la tangente de la paroi. T n'est pas recalculé. Le profil commence dans le plan de gorge, à son rayon exact.
+Avec `r0 = d_throat/2`, la surface initiale vaut `F * (r0² + (r0*tan(angle/4))²)`. `S_throat` reste la surface plane de la gorge. Le rayon du front est `r0/sin(angle/2)` ; à 0°, `R = null` indique un front plan.
 
 ```javascript
-for (let i = 0; i < 4000; i++) {
-  // 1. Calculer surface wavefront
-  const exponent = (m * z) / 2000;
-  const cosh_val = (Math.exp(exponent) + Math.exp(-exponent)) / 2;
-  const sinh_val = (Math.exp(exponent) - Math.exp(-exponent)) / 2;
-  const S = S_throat * Math.pow(cosh_val + T * sinh_val, 2);
-  
-  // 2. Calculer demi-largeur
-  const h = Math.sqrt(4 * S / F) / 2;
-  
-  // 3. Calculer angle incrémental
-  const dtheta = delta_z / R;
-  angle_sum += dtheta;
-  
-  // 4. Mettre à jour coordonnées cartésiennes
-  x += delta_z * Math.cos(angle_sum);
-  y += delta_z * Math.sin(angle_sum);
-  
-  // 5. Stocker le point
-  results.push({z, S, h, x, y, angle: angle_sum});
-  
-  z += delta_z;
-}
+// From the third step, after e0 = 0, e1 = h1-h0, e2 = h2-h1-e1:
+const extraArea = S - (2 * Math.sqrt(previous.S) - Math.sqrt(earlier.S)) ** 2;
+const localRadius = 3 * previous.y - 3 * earlier.y + thirdPrevious.y;
+const peripheralLength = extraArea / (2 * F * localRadius);
+const dtheta = peripheralLength / delta_z;
+const angle = previous.angle + dtheta;
+const x = previous.x + delta_z * Math.cos(angle);
+const y = previous.y + delta_z * Math.sin(angle);
 ```
+
+Pour le calcul circulaire, F = π : cette récurrence reproduit les valeurs enregistrées du fichier `pavillon_JMLC.xls` (2007), distribué sur https://www.petoindominique.fr/gratuit/pavillon_JMLC.zip. Le contrôle automatisé se trouve dans `tests/model-2007.test.cjs`.
+Pour les gorges non circulaires, F est le facteur directionnel existant : l'utilisation de `2Fr` est une adaptation homothétique, pas une solution acoustique 3D du tableur. Les formes de bouche, l'interpolation entre axes et les profils directionnels conservent leurs avertissements expérimentaux.
+Sans flange, le repli est mesuré depuis la référence angulaire nulle du tableur. Avec flange, il est mesuré depuis la tangente au raccord flange-horn. Le dernier segment est interpolé à l'angle demandé. Un rayon local non positif ou une valeur non finie provoque un échec explicite.
+
+### Variante non circulaire contrôlée
+
+`transitionVariant: 'controlled'` sélectionne `ControlledHornGeometry` ; `'current'` reste le défaut de l'interface. La référence JMLC 2007 n'est pas modifiée. Une gorge rectangulaire utilise les deux axes appariés, pas `DirectionalHornGeometry`.
+
+La déformation suit `q(t) = 10t³ - 15t⁴ + 6t⁵` jusqu'au rayon de référence maximal, puis q reste à 1 sur le repli. Le rayon est la moyenne géométrique des deux demi-dimensions pour une gorge rectangulaire. L'aire projetée et le ratio hauteur/largeur sont interpolés logarithmiquement ; le coefficient d'aire du contour interpolé normalise les demi-dimensions. Les facteurs d'aire initiaux/finals et les limites sont décrits dans le README. Aucun décalage axial de type Iwata n'est ajouté. Les deux axes peuvent néanmoins avoir des coordonnées X différentes.
+
+Les dérivées première et seconde de q s'annulent aux bornes : cela ne garantit pas une surface C2 aux coins ni une réduction de courbure maximale. Les exports utilisent la même géométrie que le maillage. La fermeture du rouleau est explicitement indisponible dans cette variante. Il s'agit d'une comparaison géométrique, sans optimisation ni validation acoustique.
+
+### Compensation du départ pour la chambre de compression
+
+`js/driver-exit.js` fournit `DriverExit.presets`, un catalogue sourcé de 30 modèles, et `DriverExit.resolve(input)`. Le réglage est `driverExit: { preset, value, convention }` : angle annoncé en degrés et convention `half` ou `included`. `null` ou `{ preset: 'none' }` désactive la compensation. Il n'existe plus de contrôle de longueur axiale, ni de longueur fixe cachée. L'ancien champ `length` est ignoré et retiré des réglages normalisés. Les conventions inconnues et valeurs non finies sont rejetées explicitement ; demi-angle autorisé 0–85°. Les valeurs de forum ne sont pas des spécifications constructeur confirmées. La convention des FaitalPro reste à confirmer ; les mentions ambiguës du catalogue ne sont pas converties automatiquement.
+
+Chaque entrée contient aussi `diameter` en mm. L'interface applique ce diamètre au champ de gorge ronde uniquement lors de la sélection du modèle (`updateDriverExitSettings(true)`), avec conversion dans l'unité active. Les modifications manuelles ultérieures sont conservées ; les actualisations ordinaires et les choix manuel/désactivé n'imposent aucun diamètre. La forme de gorge et les dimensions rectangulaires restent inchangées. Le moteur de calcul utilise toujours les dimensions reçues, sans substitution cachée par le catalogue. La notice visible est limitée à une invitation à vérifier les valeurs avec les spécifications du fabricant ; la provenance détaillée des angles reste dans les métadonnées et les rapports.
+
+`DriverExit.adapt(points, settings)` compense directement le début du horn par une Bézier quintique paramétrique. Pour un point natif candidat de jonction, L désigne sa distance axiale depuis la gorge, calculée et non prescrite. Les contrôles X relatifs sont `[0, a, 2a, L-2b, L-b, L]` ; les contrôles Y sont `[y0, y0+m0*a, y0+2*m0*a, yj-2*m1*b+1,25*k*b², yj-m1*b, yj]`. m0 est tan(θ), m1 la pente du segment natif suivant et k l'estimation locale de d²y/dx². Les bras a et b sont bornés par L/5 et par l'espace radial disponible, pour conserver des polygones X/Y ordonnés. Cela impose la tangente et une courbure nulle à l'entrée, puis la pente et l'estimation de dérivée seconde natives à la sortie.
+
+La jonction est recherchée sur la branche native à X croissant en minimisant numériquement `∫(y''compensé-y''référence)² dx`. La recherche utilise une grille grossière d'environ 128 candidats puis un raffinement local autour du meilleur, avec quadrature trapézoïdale sur 64 intervalles à espacement cosinus. Le profil de sortie est discrétisé en 128 segments à espacement cosinus du paramètre. Ce sont des résolutions numériques, pas des longueurs physiques. L'optimum global et une continuité C2 analytique du profil discrétisé ne sont pas garantis. Le critère peut étendre la compensation sur une portion importante du profil ; ce n'est pas une optimisation acoustique. Un échec est explicite, sans retour silencieux au profil natif.
+
+Le diamètre et le plan de fixation restent ceux de la gorge. Les coordonnées X et Y de chaque profil de référence en aval restent identiques, sans translation. Le calcul natif de T et du front d'onde n'est pas modifié. `metadata.driverExit` conserve réglages, provenance, contrôles X/Y, jonction de référence et score ; `metadata.initialTangent` reste native, `actualInitialTangent` mesure le premier segment compensé. `driverJoin` ancre la frontière de compensation dans les exports simplifiés et le maillage. `DualHornGeometry.matchingProgress` synchronise cette frontière dans les plans directionnels, dont les étendues axiales peuvent différer. Les deux axes rectangulaires reçoivent le même demi-angle ; la pente radiale diagonale peut différer et les appariements peuvent changer.
+
+Z, S, h, longueur périphérique et angle du préfixe sont interpolés selon la progression axiale comme **références 2007**, pas recalculés acoustiquement. Le repli conserve sa référence avant compensation, y compris si une flange est présente. La compensation commence au plan du moteur, à l'intérieur de la flange lorsqu'elle est activée. La géométrie résultante, son épaisseur, ses exports et son couplage acoustique nécessitent validation ; aucune optimisation acoustique n'est revendiquée.
 
 ### Complexité Numérique
 
@@ -179,14 +193,15 @@ for (let i = 0; i < 4000; i++) {
 
 ```javascript
 {
-  index: number,        // 0-3999
-  z: number,           // mm, distance axiale
+  index: number,        // jusqu'a la limite de calcul
+  z: number,           // mm, distance curviligne de construction
   S: number,           // mm², surface wavefront
   h: number,           // mm, demi-largeur
   x: number,           // mm, coord X
   y: number,           // mm, coord Y
   angle: number,       // rad, angle d'inclinaison
-  dtheta: number       // rad, angle incrémental
+  dtheta: number,      // rad, angle incrémental
+  peripheralLength: number // mm, compensation peripherique 2007
 }
 ```
 
@@ -194,6 +209,7 @@ for (let i = 0; i < 4000; i++) {
 
 ```javascript
 {
+  model: 'JMLC2007',             // recurrence geometrique
   c: number,                    // m/s, vitesse son
   f_co: number,                 // Hz, fréquence coupure
   d_throat: number,             // mm, diamètre gorge
@@ -201,9 +217,12 @@ for (let i = 0; i < 4000; i++) {
   F: number,                    // facteur forme
   L_max: number,                // mm, longueur max
   S_throat: number,             // mm², surface gorge
+  initialWavefrontArea: number, // mm², surface du front initial courbe
+  throatAngleDegrees: number,   // degres, angle moteur complet
+  initialTangent: number,       // rad, tangente du premier segment
   delta_z: number,              // mm, pas itération
   m: number,                    // coeff flare
-  R: number,                    // mm, rayon courbure
+  R: number | null,             // mm, rayon du front initial ; null a 0 degre
   theta_0: number,              // rad, angle initial
   pointCount: number,           // nombre points calculés
   maxLength: number,            // mm, longueur réelle

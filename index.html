@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JMLC - Générateur de horn acoustique</title>
     <script src="js/vendor/chart.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=ambient2">
+    <link rel="stylesheet" href="css/style.css?v=driver-exit-1">
 </head>
 <body>
     <div class="container">
@@ -21,7 +21,7 @@
             </div>
             <h1>Générateur de horn acoustique JMLC</h1>
             <p>Conception et visualisation de profils de horns acoustiques exponentiels/hyperboliques</p>
-            <small>Basé sur la calculatrice de J.M. Le Cléac'h (1998)</small>
+            <small>Basé sur la calculatrice de J.M. Le Cléac'h (2007)</small>
             <p class="header-notice">Projet expérimental : validez les résultats en les comparant à l'ancien calculateur Excel. L'auteur n'est pas responsable des résultats.</p>
             <p class="header-contact"><span>Application de Sylvain Paquette</span>
                 <a href="mailto:sylvain@sylvainpaquette.com" class="email-link"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span class="visually-hidden">Envoyer un courriel à Sylvain Paquette</span></a>
@@ -75,16 +75,45 @@
                         <div id="throat_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
 
                         <div class="form-group">
-                            <label for="throat_angle_mode">Angle de départ à la gorge</label>
-                            <select id="throat_angle_mode" name="throat_angle_mode">
-                                <option value="auto" selected>Automatique (tableur)</option>
-                                <option value="manual">Personnalisé</option>
+                            <label for="throat_angle">Angle moteur — front d'onde initial (°)</label>
+                            <input type="number" id="throat_angle" name="throat_angle" min="0" max="40" value="2" step="any">
+                            <small>Paramètre natif 2007 : 2° par défaut, 0° pour un front plan. Il ne fixe pas la tangente de la paroi et ne modifie pas T.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="driver_preset">Sortie physique de la chambre de compression</label>
+                            <select id="driver_preset">
+                                <option value="none">Sans compensation (JMLC inchangé)</option>
+                                <option value="manual">Sur mesure</option>
                             </select>
-                            <div id="throat_angle_group" hidden>
-                                <label for="throat_angle">Demi-angle entre l'axe et la paroi (°)</label>
-                                <input type="number" id="throat_angle" name="throat_angle" min="0" max="20" value="0" step="any" disabled>
+                            <div id="driver_exit_settings" hidden>
+                                <div class="driver-exit-layout">
+                                    <div>
+                                        <label for="driver_exit_angle">Angle de sortie annoncé (°)</label>
+                                        <input type="number" id="driver_exit_angle" min="0" max="170" step="any" value="20" disabled>
+                                        <label for="driver_exit_convention">Convention de l'angle</label>
+                                        <select id="driver_exit_convention" disabled>
+                                            <option value="">À confirmer avant application</option>
+                                            <option value="half">Demi-angle θ</option>
+                                            <option value="included">Angle total 2θ</option>
+                                        </select>
+                                    </div>
+                                    <svg class="driver-exit-diagram" viewBox="0 0 220 165" role="img" aria-labelledby="driver_diagram_title">
+                                        <title id="driver_diagram_title">Coupe de côté : θ entre la paroi et l'axe, 2θ entre les deux parois.</title>
+                                        <path class="driver-wall" d="M60 62 L140 25 M60 103 L140 140"/>
+                                        <path class="driver-axis" d="M15 82.5 L60 62 M15 82.5 L60 103"/>
+                                        <path class="driver-axis" d="M10 82.5 H210"/>
+                                        <path class="driver-angle" d="M80 82.5 A65 65 0 0 0 74 55 M100 43 A94 94 0 0 1 100 122"/>
+                                        <path class="driver-plane" d="M140 15 V150"/>
+                                        <text x="64" y="76">θ</text><text x="108" y="86">2θ</text>
+                                        <text x="158" y="77">X</text>
+                                        <text x="25" y="158">2θ = θ + θ</text>
+                                    </svg>
+                                </div>
+                                <small>Schéma explicatif, non à l'échelle. L'angle de paroi est distinct du front d'onde 2007.</small>
+                                <small id="driver_exit_info" role="status" aria-live="polite"></small>
+                                <small>Les valeurs peuvent être erronées. Validez-les avec les spécifications du fabricant.</small>
+                                <small>Le début du horn prolonge l'angle de sortie du moteur. La compensation est calculée automatiquement, sans longueur à régler ; le profil JMLC en aval reste en place et T ne change pas. Z, S, h et repli restent des références 2007. Aucun gain acoustique démontré.</small>
                             </div>
-                            <small>En mode personnalisé, le facteur T et donc le type d'expansion sont ajustés.</small>
                         </div>
                     </div>
 
@@ -211,7 +240,6 @@
                             <option value="1" selected>Exponentielle (T=1)</option>
                             <option value="0">Hyperbolique (T=0)</option>
                         </select>
-                        <small id="horn_type_custom_note" hidden>Le facteur T est calculé à partir de l'angle personnalisé.</small>
                     </div>
                     
                     <div class="control-group" role="group" aria-labelledby="mouth_shape_label">
@@ -246,6 +274,14 @@
                             <input type="number" id="iwata_ratio" min="20" max="200" step="any" value="60">
                             <small>La surface projetée est conservée lorsque le ratio change.</small>
                         </div>
+                        <div class="form-group" id="shape_variant_settings" hidden>
+                            <label for="shape_variant">Construction non circulaire</label>
+                            <select id="shape_variant" disabled>
+                                <option value="current" selected>Modèle actuel (référence)</option>
+                                <option value="controlled">Transition contrôlée C2 (expérimental)</option>
+                            </select>
+                            <small>Comparaison géométrique : aire projetée et proportions interpolées, déformation stabilisée sur le repli, sans décalage axial ajouté. Aucun gain acoustique démontré.</small>
+                        </div>
                         <div class="form-group" id="geometry_model_settings" hidden>
                             <label for="geometry_model">Modèle de raccordement</label>
                             <select id="geometry_model" disabled>
@@ -260,7 +296,7 @@
                     <div class="form-group">
                         <label for="turn_angle">Angle de repli : <output id="turn_angle_val" for="turn_angle">360</output>°</label>
                         <input type="range" id="turn_angle" name="turn_angle" min="45" max="360" value="360" step="1">
-                        <small>Rotation de la tangente depuis la gorge ou, si la flange est activée, depuis le raccord flange-horn.</small>
+                        <small>Rotation depuis la référence angulaire du tableur 2007 ou, si la flange est activée, depuis le raccord flange-horn.</small>
                     </div>
 
                     <fieldset class="unit-toggle">
@@ -269,6 +305,7 @@
                         <label><input type="radio" name="close_roll" value="yes"> Oui</label>
                     </fieldset>
                     <small id="roll_dual_notice" hidden>La fermeture du rouleau n'est pas disponible pour une gorge rectangulaire.</small>
+                    <small id="roll_controlled_notice" hidden>La variante contrôlée conserve le repli ouvert ; la fermeture en rouleau reste disponible dans le modèle actuel à gorge ronde.</small>
                     <div id="roll_warning" class="warning-box" role="status" aria-live="polite" hidden></div>
 
                     <div class="form-group" hidden>
@@ -434,13 +471,14 @@
             <circle cx="36" cy="16" r="1.1" fill="#e1a6a6"/>
         </svg>
     </template>
-    <script src="js/calculator.js?v=flange7"></script>
-    <script src="js/profile3d.js?v=holepreview1"></script>
+    <script src="js/driver-exit.js?v=driver-compensation-1"></script>
+    <script src="js/calculator.js?v=driver-compensation-1"></script>
+    <script src="js/profile3d.js?v=driver-compensation-1"></script>
     <script src="js/directivity.js?v=bands4"></script>
-    <script src="js/i18n.js?v=ambient1"></script>
-    <script src="js/ui.js?v=throatdim1"></script>
-    <script src="js/export.js?v=holepreview1"></script>
-    <script src="js/step-export.js?v=bolts1"></script>
+    <script src="js/i18n.js?v=driver-compensation-1"></script>
+    <script src="js/ui.js?v=driver-compensation-1"></script>
+    <script src="js/export.js?v=driver-compensation-1"></script>
+    <script src="js/step-export.js?v=driver-compensation-1"></script>
     <script src="js/help.js?v=guide1"></script>
     <script src="js/mouse.js?v=2"></script>
     <script src="js/ambient.js?v=1"></script>

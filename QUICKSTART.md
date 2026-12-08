@@ -32,6 +32,14 @@ La plupart des paramètres sont pré-configurés pour **50 Hz** (grave profond).
   - **Hyperbolique** : Ultra-compact
 - 📋 **Forme bouche** : Ronde (meilleur) ou Carrée (facile à faire)
 
+**Comparer les constructions non circulaires** : choisissez une gorge ou une sortie non circulaire, puis utilisez **Construction non circulaire**. Le **Modèle actuel (référence)** reste le défaut. La **Transition contrôlée C2 (expérimental)** interpole l'aire projetée et les proportions, stabilise la déformation sur le repli et retire le décalage axial ajouté du mode inspiré Iwata. Elle conserve le repli ouvert ; revenez au modèle actuel à gorge ronde pour fermer le rouleau. Comparez les coupes et la vue 3D : aucun gain acoustique n'est démontré.
+
+**Adapter la sortie d'une chambre de compression** : sous l'angle natif 2007, choisissez un des 30 modèles ou **Sur mesure**. Le petit schéma distingue le demi-angle θ de l'angle total 2θ. Confirmez la convention lorsqu'elle est inconnue, notamment pour les deux FaitalPro ; les indications `10+°` et `12°60′` exigent une valeur numérique vérifiée. Les valeurs peuvent être erronées : validez-les avec les spécifications du fabricant.
+
+Choisir un modèle remplit le diamètre de gorge ronde dans l'unité courante : par exemple, HF10AK → 25,4 mm / 1". Il reste modifiable ensuite, sans être réimposé lors des autres réglages. **Sur mesure** et **Sans compensation** conservent le diamètre courant. La forme de gorge et les dimensions d'une gorge rectangulaire ne changent pas.
+
+Le début du horn est automatiquement compensé pour prolonger l'angle du moteur dès le plan de fixation, au diamètre de gorge choisi. **Aucune longueur axiale à régler et aucune pièce d'adaptation ajoutée.** La compensation rejoint le profil JMLC conservé en place, sans translation ni changement de T ; l'angle natif 2007 reste indépendant. Son étendue dépend de la géométrie et peut être importante si les angles diffèrent beaucoup. Le critère de lissage est géométrique, pas une optimisation acoustique. Si la compensation est impossible, réduisez l'angle ou modifiez les paramètres du horn. Pour une gorge rectangulaire, l'angle demandé concerne les deux axes, pas nécessairement la diagonale. Z, S, h et repli restent des références 2007, pas de nouvelles grandeurs acoustiques. Choisissez **Sans compensation** pour retrouver le calcul natif avec le diamètre courant. Aucun gain acoustique n'est démontré.
+
 ---
 
 ### Étape 3️⃣ : Calculer
@@ -240,4 +248,4 @@ Bonne fabrication ! 🎵
 
 **Dernière mise à jour** : 2024
 **Version** : 1.0.0
-**Base** : Calculatrice JMLC 1998
+**Base** : Calculatrice JMLC 2007 corrigée. L'angle moteur règle le front d'onde initial, sans imposer la tangente de la paroi ni modifier T.

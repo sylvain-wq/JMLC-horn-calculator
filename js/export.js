@@ -85,15 +85,20 @@ function exportHasCrossings(selected) {
 
 function exportShapeSuffix() {
     const params = hornData.exportCalculator.params;
-    if (hornData.geometry) return `_${params.mouthShape}_${HornCalculator.sectionIdentifier(params)}`;
+    if (hornData.geometry) return `_${params.mouthShape}${params.transitionVariant === 'controlled' ? '_controlled' : ''}${params.driverExit ? '_driver' : ''}_${HornCalculator.sectionIdentifier(params)}`;
+    if (params.driverExit) return '_driver';
     return params.sectionAngle ? `_${HornCalculator.sectionIdentifier(params)}` : '';
 }
 
 function exportShapeDescription() {
     const params = hornData.exportCalculator.params;
+    const driver = hornData.exportCalculator.metadata.driverExit;
+    const adapter = driver ? tr(
+        ` Départ compensé expérimental : ${driver.name}, θ=${driver.halfAngle}°. Profil JMLC aval conservé en place. Z, S, h et repli : références 2007 ; aucun gain acoustique démontré.`,
+        ` Experimental compensated throat: ${driver.name}, θ=${driver.halfAngle}°. Downstream JMLC profile unchanged in place. Z, S, h and fold: 2007 references; no demonstrated acoustic benefit.`) : '';
     if (!hornData.geometry) {
         return tr(`Coupe ${params.sectionAngle}° ; profil identique à tous les angles par symétrie circulaire.`,
-            `${params.sectionAngle}° section; profile identical at every angle by circular symmetry.`);
+            `${params.sectionAngle}° section; profile identical at every angle by circular symmetry.`) + adapter;
     }
     const plane = params.sectionPlane === 'custom' ? `${params.sectionAngle}°`
         : params.sectionPlane === 'horizontal' ? tr('horizontale', 'horizontal')
@@ -105,13 +110,16 @@ function exportShapeDescription() {
             : tr('bouche symétrique', 'symmetric mouth');
     const throat = params.throatShape === 'rectangle'
         ? tr('gorge rectangulaire', 'rectangular throat') : tr('gorge ronde', 'round throat');
-    const model = params.throatShape === 'rectangle' && params.mouthShape === 'rectangle'
+    const model = params.transitionVariant === 'controlled'
+        ? tr(', transition contrôlée C2 expérimentale ; aucun gain acoustique démontré',
+            ', experimental controlled C2 transition; no demonstrated acoustic benefit')
+        : params.throatShape === 'rectangle' && params.mouthShape === 'rectangle'
         ? params.geometryModel === 'directional'
             ? tr(', profils directionnels expérimentaux', ', experimental directional profiles')
             : tr(', interpolation des deux axes', ', two-axis interpolation')
         : '';
     return tr(`Forme ${params.mouthShape} approximative, ${throat}, coupe ${plane}, ${details}${model}. S et h : calculs de référence interpolés. Non validé pour fabrication.`,
-        `Approximate ${params.mouthShape} shape, ${throat}, ${plane} section, ${details}${model}. S and h: interpolated reference calculations. Not validated for manufacturing.`);
+        `Approximate ${params.mouthShape} shape, ${throat}, ${plane} section, ${details}${model}. S and h: interpolated reference calculations. Not validated for manufacturing.`) + adapter;
 }
 
 /**
@@ -171,7 +179,7 @@ function exportAsDXF() {
         const units = HornCalculator.units(currentUnit);
         
         // En-têtes DXF minimal
-        let dxf = `${hornData.geometry || hornData.exportCalculator.params.sectionAngle ? `999\n${exportShapeDescription()}\n` : ''}0
+        let dxf = `${hornData.geometry || hornData.exportCalculator.params.sectionAngle || hornData.exportCalculator.metadata.driverExit ? `999\n${exportShapeDescription()}\n` : ''}0
 SECTION
 2
 HEADER
@@ -249,7 +257,7 @@ function exportAsSVG() {
 
         let svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${units.fromMm(width)}${units.label}" height="${units.fromMm(height)}${units.label}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-  ${hornData.geometry || hornData.exportCalculator.params.sectionAngle ? `<desc>${exportShapeDescription()}</desc>` : ''}
+  ${hornData.geometry || hornData.exportCalculator.params.sectionAngle || hornData.exportCalculator.metadata.driverExit ? `<desc>${exportShapeDescription().replace(/&/g, '&amp;').replace(/</g, '&lt;')}</desc>` : ''}
   <defs>
     <style>
       .profile { fill: none; stroke: #667eea; stroke-width: 1; }
@@ -395,7 +403,7 @@ function printReport() {
         <body>
             <h1>${tr('Rapport de horn acoustique JMLC', 'JMLC acoustic horn report')}</h1>
             <p>${tr('Généré le', 'Generated on')}: ${new Date().toLocaleString(currentLanguage === 'en' ? 'en-US' : 'fr-FR')}</p>
-            ${hornData.geometry || params.sectionAngle ? `<p>${exportShapeDescription()}</p>` : ''}
+            ${hornData.geometry || params.sectionAngle || metadata.driverExit ? `<p>${exportShapeDescription()}</p>` : ''}
             
             <h2>${tr("Paramètres d'entrée", 'Input parameters')}</h2>
             <table>
@@ -403,8 +411,11 @@ function printReport() {
                 <tr><td>${tr('Vitesse du son', 'Speed of sound')}</td><td>${params.c} m/s</td></tr>
                 <tr><td>${tr('Fréquence de coupure', 'Cutoff frequency')}</td><td>${params.f_co} Hz</td></tr>
                 <tr><td>${params.throatShape === 'rectangle' ? tr('Gorge largeur / hauteur', 'Throat width / height') : tr('Diamètre gorge', 'Throat diameter')}</td><td>${params.throatShape === 'rectangle' ? `${length(params.throatWidth)} / ${length(params.throatHeight)}` : length(params.d_throat)} ${units.label}</td></tr>
-                <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${metadata.effectiveT.toFixed(6)}${metadata.verticalAxis ? ` / ${metadata.verticalAxis.effectiveT.toFixed(6)}` : ''}${params.throatAngleDegrees === undefined ? '' : tr(' (ajusté)', ' (adjusted)')}</td></tr>
-                <tr><td>${tr('Demi-angle de gorge', 'Throat half-angle')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${(metadata.theta_0 * 180 / Math.PI).toFixed(2)}°${metadata.verticalAxis ? ` / ${(metadata.verticalAxis.theta_0 * 180 / Math.PI).toFixed(2)}°` : ''}</td></tr>
+                <tr><td>${tr('Modèle de calcul', 'Calculation model')}</td><td>JMLC 2007</td></tr>
+                <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}</td><td>${metadata.effectiveT.toFixed(6)}</td></tr>
+                <tr><td>${tr('Angle moteur (front initial)', 'Driver angle (initial wavefront)')}</td><td>${metadata.throatAngleDegrees.toFixed(2)}°</td></tr>
+                <tr><td>${tr('Tangente du premier segment', 'First segment tangent')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${((metadata.driverExit ? metadata.actualInitialTangent : metadata.initialTangent) * 180 / Math.PI).toFixed(2)}°${metadata.verticalAxis ? ` / ${((metadata.verticalAxis.driverExit ? metadata.verticalAxis.actualInitialTangent : metadata.verticalAxis.initialTangent) * 180 / Math.PI).toFixed(2)}°` : ''}</td></tr>
+                ${metadata.driverExit ? `<tr><td>${tr('Départ compensé', 'Compensated throat')}</td><td>${metadata.driverExit.name}: ${metadata.driverExit.value}° (${metadata.driverExit.convention}); θ=${metadata.driverExit.halfAngle.toFixed(2)}°. ${metadata.driverExit.source ? `${tr('Source', 'Source')}: ${metadata.driverExit.source}. ${tr('Valeur publiée', 'Reported value')}: ${metadata.driverExit.reported}. ${metadata.driverExit.confidence === 'forum' ? tr('Forum : non vérifié.', 'Forum: unverified.') : ''}` : tr('Saisie manuelle.', 'Manual entry.')} ${tr('Convention appliquée choisie par l’utilisateur.', 'Applied convention selected by the user.')}</td></tr>` : ''}
                 <tr><td>${tr('Forme bouche (F)', 'Mouth shape (F)')}</td><td>${hornData.geometry ? `${params.mouthShape} (${tr('facteur de référence H', 'horizontal reference factor')} F=${params.F.toFixed(4)})` : params.F.toFixed(4)}</td></tr>
                 <tr><td>${tr('Longueur de référence', 'Reference length')}</td><td>${length(params.L_max)} ${units.label}</td></tr>
             </table>
@@ -413,6 +424,7 @@ function printReport() {
             <table>
                 <tr><th>${tr('Paramètre', 'Parameter')}</th><th>${tr('Valeur', 'Value')}</th></tr>
                 <tr><td>${tr('Surface de gorge', 'Throat area')}</td><td>${area(metadata.S_throat)} ${units.areaLabel}</td></tr>
+                <tr><td>${tr('Surface du front initial', 'Initial wavefront area')}</td><td>${area(metadata.initialWavefrontArea)} ${units.areaLabel}</td></tr>
                 <tr><td>${tr('Coeff. Flare', 'Flare coefficient')}</td><td>${metadata.m.toFixed(4)}</td></tr>
                 <tr><td>${tr('Rayon de courbure', 'Curvature radius')}${metadata.verticalAxis ? ' H / V' : ''}</td><td>${metadata.R === null ? tr('∞ (front plan)', '∞ (flat wavefront)') : `${length(metadata.R)} ${units.label}`}${metadata.verticalAxis ? ` / ${metadata.verticalAxis.R === null ? '∞' : `${length(metadata.verticalAxis.R)} ${units.label}`}` : ''}</td></tr>
                 <tr><td>${tr('Rouleau', 'Roll')}</td><td>${calculator.roll ? tr('Fermé par un raccord arrondi', 'Closed with a rounded connection') : params.closeRoll ? tr('Raccord indisponible : profil ouvert', 'Connection unavailable: profile open') : tr('Non', 'No')}</td></tr>

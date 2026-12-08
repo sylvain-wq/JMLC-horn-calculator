@@ -98,6 +98,21 @@ class HornGeometry {
 }
 
 class DualHornGeometry {
+    static matchingProgress(progress, source, target) {
+        if (source.length < 3 || target.length < 3) return progress;
+        if (source.transitionEnd && target.transitionEnd && progress > source[1]) {
+            return progress <= source.transitionEnd
+                ? target[1] + (progress - source[1]) / (source.transitionEnd - source[1]) *
+                    (target.transitionEnd - target[1])
+                : target.transitionEnd + (progress - source.transitionEnd) / (1 - source.transitionEnd) *
+                    (1 - target.transitionEnd);
+        }
+        // Anchor both ends of the first segment before matching the remaining fold.
+        return progress <= source[1]
+            ? progress / source[1] * target[1]
+            : target[1] + (progress - source[1]) / (1 - source[1]) * (1 - target[1]);
+    }
+
     static progressFor(points) {
         let maximum = 0;
         const first = points[0];
@@ -108,7 +123,10 @@ class DualHornGeometry {
             return maximum + 0.0001 * (point.z - first.z) / distance;
         });
         const total = progress[progress.length - 1];
-        return progress.map(value => value / total);
+        const normalized = progress.map(value => value / total);
+        const join = points.findIndex(point => point.driverJoin);
+        if (join > 0) normalized.transitionEnd = normalized[join];
+        return normalized;
     }
 
     static pairAxes(horizontal, vertical) {
@@ -121,8 +139,9 @@ class DualHornGeometry {
         const verticalProgress = DualHornGeometry.progressFor(vertical);
         let index = 0;
         return horizontal.map((point, pointIndex) => {
-            const target = horizontalProgress[pointIndex];
-            if (target === 0) return { ...point, vertical: vertical[0] };
+            if (pointIndex === 0) return { ...point, vertical: vertical[0] };
+            const target = DualHornGeometry.matchingProgress(horizontalProgress[pointIndex],
+                horizontalProgress, verticalProgress);
             while (index < vertical.length - 2 && verticalProgress[index + 1] <= target) index++;
             const a = vertical[index], b = vertical[index + 1];
             const difference = verticalProgress[index + 1] - verticalProgress[index];
@@ -237,6 +256,99 @@ class DualHornGeometry {
     }
 }
 
+class ControlledHornGeometry {
+    constructor(points, params) {
+        if (params.closeRoll) {
+            throw new RangeError('La transition contrôlée ne prend pas encore en charge la fermeture du rouleau.');
+        }
+        this.rectangular = !!points[0]?.vertical;
+        const reference = this.rectangular
+            ? new DualHornGeometry(points, params) : new HornGeometry(points, params);
+        this.params = params;
+        this.mouthPoint = reference.mouthPoint;
+        this.startRadius = reference.startRadius;
+        this.maxRadius = reference.maxRadius;
+        if (points.some(point => !Number.isFinite(point.z))) {
+            throw new RangeError('Distance de profil invalide.');
+        }
+    }
+
+    static contourArea(transition, rectangular, shape) {
+        const initial = rectangular ? 4 : Math.PI;
+        let final, mixed;
+        if (shape === 'iwata') {
+            const [linear, quadratic] = HornGeometry.areaCoefficients();
+            final = Math.PI + linear + quadratic;
+            const coefficients = rectangular ? DualHornGeometry.iwataCoefficients() : [Math.PI, linear];
+            mixed = coefficients[0] + coefficients[1] / 2;
+        } else {
+            final = shape === 'pi' ? Math.PI : 4;
+            mixed = initial === final ? initial : 4 * Math.log(1 + Math.SQRT2);
+        }
+        return initial * (1 - transition) ** 2 + 2 * mixed * transition * (1 - transition) +
+            final * transition ** 2;
+    }
+
+    section(point) {
+        const horizontal = Math.abs(point.y);
+        const vertical = this.rectangular ? Math.abs(point.vertical.y) : horizontal;
+        const radius = Math.sqrt(horizontal * vertical);
+        const fraction = Math.max(0, Math.min(1,
+            (radius - this.startRadius) / (this.maxRadius - this.startRadius)));
+        // Freeze the deformation after the widest reference section, including the rollback.
+        const t = point.z >= this.mouthPoint.z ? 1 : fraction;
+        const transition = t ** 3 * (10 - 15 * t + 6 * t * t);
+        const initialArea = (this.rectangular ? 4 : Math.PI) * horizontal * vertical;
+        let targetRatio = 1, targetArea = Math.PI * horizontal * vertical;
+        if (this.params.mouthShape === 'iwata') {
+            targetRatio = this.params.iwataRatio / 100;
+        } else if (this.params.mouthShape === 'rectangle') {
+            const h = this.params.horizontalExpansion / 100;
+            const v = this.params.verticalExpansion / 100;
+            targetRatio = vertical / horizontal * v / h;
+            targetArea = 4 * horizontal * vertical * h * v;
+        } else if (this.params.mouthShape === '4') {
+            targetArea = 4 * horizontal * vertical;
+        }
+        const ratio = Math.exp((1 - transition) * Math.log(vertical / horizontal) +
+            transition * Math.log(targetRatio));
+        const area = initialArea * Math.exp(transition * Math.log(targetArea / initialArea));
+        const coefficient = ControlledHornGeometry.contourArea(transition, this.rectangular, this.params.mouthShape);
+        const halfWidth = Math.sqrt(area / (coefficient * ratio));
+        return { horizontal: halfWidth, vertical: halfWidth * ratio, transition, sweep: 0, area };
+    }
+
+    vertex(point, angle) {
+        const section = this.section(point);
+        const u = Math.cos(angle), v = Math.sin(angle);
+        const square = 1 / Math.max(Math.abs(u), Math.abs(v));
+        const start = this.rectangular ? square : 1;
+        const end = this.params.mouthShape === 'pi' ? 1
+            : this.params.mouthShape === 'iwata' ? HornGeometry.iwataScale(u, v) : square;
+        const factor = start + section.transition * (end - start);
+        return {
+            x: this.rectangular ? u * u * point.x + v * v * point.vertical.x : point.x,
+            y: section.vertical * v * factor,
+            z: section.horizontal * u * factor
+        };
+    }
+
+    project(point, plane) {
+        const section = this.section(point);
+        const planeAngle = HornGeometry.planeAngle(plane);
+        const angle = Math.atan2(Math.sin(planeAngle) / section.vertical, Math.cos(planeAngle) / section.horizontal);
+        const vertex = this.vertex(point, angle);
+        const result = { ...point, x: vertex.x, y: Math.hypot(vertex.y, vertex.z) };
+        if (this.rectangular) {
+            const weight = Math.sin(angle) ** 2;
+            for (const key of ['z', 'S', 'h', 'angle']) {
+                result[key] = point[key] * (1 - weight) + point.vertical[key] * weight;
+            }
+        }
+        return result;
+    }
+}
+
 class DirectionalHornGeometry extends DualHornGeometry {
     constructor(points, params) {
         super(points, params);
@@ -244,6 +356,7 @@ class DirectionalHornGeometry extends DualHornGeometry {
             throw new RangeError('Le modèle directionnel exige une gorge et une bouche rectangulaires.');
         }
         const progress = DualHornGeometry.progressFor(points);
+        this.referenceProgress = progress;
         this.pointProgress = new WeakMap(points.map((point, index) => [point, progress[index]]));
         const corner = Math.atan2(params.throatHeight, params.throatWidth);
         const angles = Array.from({ length: 19 }, (_, i) => i * Math.PI / 36);
@@ -273,6 +386,7 @@ class DirectionalHornGeometry extends DualHornGeometry {
     }
 
     sampleProfile(profile, progress) {
+        progress = DualHornGeometry.matchingProgress(progress, this.referenceProgress, profile.progress);
         let low = 0, high = profile.progress.length - 1;
         while (low + 1 < high) {
             const mid = Math.floor((low + high) / 2);
@@ -612,6 +726,19 @@ class HornProfile3D {
             const index = Math.round(i * (points.length - 1) / (count - 1));
             selected.set(index, points[index]);
         }
+        points.forEach((point, index) => {
+            if (point.driverJoin && index > 0) {
+                const prefixSamples = Math.min(index, 32);
+                for (let sample = 0; sample <= prefixSamples; sample++) {
+                    const anchor = Math.round(sample * index / prefixSamples);
+                    selected.set(anchor, points[anchor]);
+                }
+                // Keep normals stable across the change in sampling density.
+                for (const anchor of [1, index - 3, index - 2, index - 1, index, index + 1]) {
+                    if (anchor >= 0 && anchor < points.length) selected.set(anchor, points[anchor]);
+                }
+            }
+        });
         if (!geometry && shapeFactor === Math.PI && rollPoints.length) {
             for (let i = rollPoints.length - 1; i >= Math.max(0, rollPoints.length - 56); i -= 2) {
                 const target = rollPoints[i];

@@ -98,6 +98,54 @@ function setExportMaximum() {
     updateExportControls();
 }
 
+function driverExitInput() {
+    const preset = document.getElementById('driver_preset').value;
+    return preset === 'none' ? null : {
+        preset, value: document.getElementById('driver_exit_angle').valueAsNumber,
+        convention: document.getElementById('driver_exit_convention').value
+    };
+}
+
+function updateDriverExitSettings(fill = false) {
+    const id = document.getElementById('driver_preset').value;
+    const enabled = id !== 'none';
+    const preset = DriverExit.presets.find(item => item.id === id);
+    document.getElementById('driver_exit_settings').hidden = !enabled;
+    for (const field of ['driver_exit_angle', 'driver_exit_convention']) {
+        document.getElementById(field).disabled = !enabled;
+    }
+    if (fill && enabled) {
+        document.getElementById('driver_exit_angle').value = preset ? preset.value === null ? '' : preset.value : 10;
+        document.getElementById('driver_exit_convention').value = preset ? preset.convention : 'half';
+        if (preset?.diameter) {
+            document.getElementById('diameter_throat').value = HornCalculator.units(currentUnit).fromMm(preset.diameter);
+        }
+    }
+    const info = document.getElementById('driver_exit_info');
+    if (!enabled) {
+        info.textContent = '';
+        return;
+    }
+    const resolved = DriverExit.resolve(driverExitInput());
+    info.textContent = resolved.success
+        ? `θ = ${resolved.settings.halfAngle.toFixed(2)}° ; 2θ = ${(2 * resolved.settings.halfAngle).toFixed(2)}°.`
+        : localizeMessage(resolved.message);
+    if (preset?.value === null) {
+        info.textContent += tr(' Valeur publiée ambiguë : saisissez un angle numérique vérifié.',
+            ' Ambiguous reported value: enter a verified numeric angle.');
+    }
+    const enteredAngle = document.getElementById('driver_exit_angle').valueAsNumber;
+    if (preset && (((preset.value !== null || Number.isFinite(enteredAngle)) && preset.value !== enteredAngle) ||
+        (preset.convention && preset.convention !== document.getElementById('driver_exit_convention').value))) {
+        info.textContent += tr(' Valeur ou convention modifiée manuellement.', ' Value or convention overridden manually.');
+    }
+    if (preset?.diameter && (document.querySelector('input[name="throat_shape"]:checked').value !== 'round' ||
+        Math.abs(getHornParams().d_throat - preset.diameter) > 1e-6)) {
+        info.textContent += tr(` Attention : sortie ronde de ${preset.diameter} mm ; vérifiez votre gorge.`,
+            ` Warning: ${preset.diameter} mm round exit; check your throat.`);
+    }
+}
+
 function getHornParams() {
     const units = HornCalculator.units(currentUnit);
     const mouthShape = document.querySelector('input[name="mouth_shape"]:checked').value;
@@ -115,9 +163,12 @@ function getHornParams() {
         throatShape,
         throatWidth,
         throatHeight,
+        driverExit: driverExitInput(),
         horizontalExpansion: Number(document.getElementById('horizontal_expansion').value),
         verticalExpansion: Number(document.getElementById('vertical_expansion').value),
         iwataRatio: Number(document.getElementById('iwata_ratio').value),
+        transitionVariant: document.getElementById('shape_variant').disabled
+            ? 'current' : document.getElementById('shape_variant').value,
         geometryModel: document.getElementById('geometry_model').disabled
             ? 'axis' : document.getElementById('geometry_model').value,
         sectionPlane: document.getElementById('section_plane').value,
@@ -128,9 +179,7 @@ function getHornParams() {
             ? units.toMm(document.getElementById('flange_thickness').valueAsNumber) : 0,
         turnAngleDegrees: parseFloat(document.getElementById('turn_angle').value),
         closeRoll: document.querySelector('input[name="close_roll"]:checked').value === 'yes',
-        throatAngleDegrees: document.getElementById('throat_angle_mode').value === 'manual'
-            ? parseFloat(document.getElementById('throat_angle').value)
-            : undefined
+        throatAngleDegrees: parseFloat(document.getElementById('throat_angle').value)
     };
 }
 
@@ -144,8 +193,13 @@ function updateMouthShapeSettings() {
     });
     document.getElementById('rectangle_settings').hidden = !rectangle;
     document.getElementById('iwata_settings').hidden = !iwata;
-    document.getElementById('geometry_model_settings').hidden = !(rectangle && rectangularThroat);
-    document.getElementById('geometry_model').disabled = !(rectangle && rectangularThroat);
+    const noncircular = shape !== 'pi' || rectangularThroat;
+    const variant = document.getElementById('shape_variant');
+    variant.disabled = !noncircular;
+    document.getElementById('shape_variant_settings').hidden = !noncircular;
+    const legacyJoining = rectangle && rectangularThroat && variant.value !== 'controlled';
+    document.getElementById('geometry_model_settings').hidden = !legacyJoining;
+    document.getElementById('geometry_model').disabled = !legacyJoining;
     document.getElementById('geometry_note').hidden = shape === 'pi' && !rectangularThroat;
     document.getElementById('round_throat_settings').hidden = rectangularThroat;
     document.getElementById('rect_throat_settings').hidden = !rectangularThroat;
@@ -158,15 +212,19 @@ function updateMouthShapeSettings() {
     }
     document.getElementById('iwata_ratio').disabled = !iwata;
     const closeRoll = document.querySelector('input[name="close_roll"][value="yes"]');
-    if (rectangularThroat && !closeRoll.disabled) {
+    const controlled = noncircular && variant.value === 'controlled';
+    const disableRoll = rectangularThroat || controlled;
+    if (disableRoll && !closeRoll.disabled) {
         savedRollChoice = closeRoll.checked;
         document.querySelector('input[name="close_roll"][value="no"]').checked = true;
-    } else if (!rectangularThroat && closeRoll.disabled) {
+    } else if (!disableRoll && closeRoll.disabled) {
         if (savedRollChoice) closeRoll.checked = true;
         savedRollChoice = null;
     }
-    closeRoll.disabled = rectangularThroat;
+    closeRoll.disabled = disableRoll;
     document.getElementById('roll_dual_notice').hidden = !rectangularThroat;
+    document.getElementById('roll_controlled_notice').hidden = !controlled || rectangularThroat;
+    updateDriverExitSettings();
     updateFlangeSettings();
 }
 
@@ -243,6 +301,7 @@ function changeLengthUnit(unit) {
         if (value !== null) field.value = newUnits.fromMm(value);
     }
     currentUnit = unit;
+    updateDriverExitSettings();
     const wallField = document.getElementById('wall_thickness');
     if (wallField.value !== '') wallField.value = newUnits.fromMm(oldUnits.toMm(Number(wallField.value)));
     document.querySelectorAll('.length-unit').forEach(el => { el.textContent = newUnits.label; });
@@ -258,11 +317,8 @@ function updateThroatWarning() {
     const warning = document.getElementById('throat_warning');
     const throatFields = document.querySelector('input[name="throat_shape"]:checked').value === 'round'
         ? ['diameter_throat'] : ['width_throat', 'height_throat'];
-    const fields = ['speed_sound', 'freq_cutoff', ...throatFields, 'max_length']
+    const fields = ['speed_sound', 'freq_cutoff', ...throatFields, 'max_length', 'throat_angle']
         .map(id => document.getElementById(id));
-    if (document.getElementById('throat_angle_mode').value === 'manual') {
-        fields.push(document.getElementById('throat_angle'));
-    }
     if (fields.some(field => !field.value || !field.validity.valid)) {
         warning.hidden = true;
         warning.textContent = '';
@@ -270,7 +326,7 @@ function updateThroatWarning() {
     }
 
     const initials = HornCalculator.axisParameters(getHornParams()).map(params => new HornCalculator(params).calculateInitialParams());
-    const tooLarge = initials.some(initial => Math.abs(initial.openingSlope1) > 1 || Math.abs(initial.openingSlope2) > 1);
+    const tooLarge = initials.some(initial => !Number.isFinite(initial.initialTangent) || initial.initialTangent >= Math.PI / 2);
     warning.hidden = !tooLarge;
     warning.textContent = tooLarge
         ? tr('⚠️ La gorge est trop grande pour cette fréquence et ces paramètres : réduisez ses dimensions ou la fréquence. Cette limite est mathématique, pas un critère acoustique.',
@@ -353,9 +409,8 @@ function calculateHorn() {
                 '⚠️ The section angle must be between 0 and 90°.'), 'error');
             return;
         }
-        if (document.getElementById('throat_angle_mode').value === 'manual' &&
-            (!Number.isFinite(throatAngleDegrees) || throatAngleDegrees < 0 || throatAngleDegrees > 20)) {
-            showStatus('⚠️ Le demi-angle de gorge doit être entre 0 et 20°', 'error');
+        if (!Number.isFinite(throatAngleDegrees) || throatAngleDegrees < 0 || throatAngleDegrees > 40) {
+            showStatus('⚠️ L’angle moteur doit être entre 0 et 40°.', 'error');
             return;
         }
         const shapeFields = params.mouthShape === 'rectangle'
@@ -424,7 +479,8 @@ function calculateHorn() {
             if (shapeFields.length || params.mouthShape === '4' || axes.length === 2) {
                 hornData.referencePoints = axes.length === 2
                     ? DualHornGeometry.pairAxes(calculator.results, axes[1].results) : calculator.results;
-                hornData.geometry = axes.length === 2
+                hornData.geometry = params.transitionVariant === 'controlled'
+                    ? new ControlledHornGeometry(hornData.referencePoints, params) : axes.length === 2
                     ? params.geometryModel === 'directional'
                         ? new DirectionalHornGeometry(hornData.referencePoints, params)
                         : new DualHornGeometry(hornData.referencePoints, params)
@@ -657,10 +713,14 @@ function displayResults() {
     // Tableau des paramètres
     const paramsHTML = `
         <tr><td>${tr('Surface de gorge', 'Throat area')}</td><td>${area(metadata.S_throat)} ${units.areaLabel}</td></tr>
+        <tr><td>${tr('Surface du front initial', 'Initial wavefront area')}</td><td>${area(metadata.initialWavefrontArea)} ${units.areaLabel}</td></tr>
         <tr><td>${tr('Coeff. Flare (m)', 'Flare coefficient (m)')}</td><td>${metadata.m.toFixed(4)}</td></tr>
-        <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}${axes ? ' H / V' : ''}</td><td>${axes ? axes.map(axis => axis.effectiveT.toFixed(4)).join(' / ') : metadata.effectiveT.toFixed(4)}${metadata.throatAngleDegrees === undefined ? '' : tr(' (ajusté)', ' (adjusted)')}</td></tr>
+        <tr><td>${tr('Modèle de calcul', 'Calculation model')}</td><td>JMLC 2007</td></tr>
+        <tr><td>${tr('Facteur de horn (T)', 'Horn factor (T)')}</td><td>${metadata.effectiveT.toFixed(4)}</td></tr>
         <tr><td>${tr('Rayon de courbure', 'Curvature radius')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => axis.R === null ? tr('∞ (front plan)', '∞ (flat wavefront)') : `${length(axis.R)} ${units.label}`).join(' / ')}</td></tr>
-        <tr><td>${tr('Angle initial (θ₀)', 'Initial angle (θ₀)')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => `${(axis.theta_0 * 180 / Math.PI).toFixed(2)}°`).join(' / ')}</td></tr>
+        <tr><td>${tr('Angle moteur (front initial)', 'Driver angle (initial wavefront)')}</td><td>${metadata.throatAngleDegrees.toFixed(2)}°</td></tr>
+        <tr><td>${tr('Tangente du premier segment', 'First segment tangent')}${axes ? ' H / V' : ''}</td><td>${(axes || [metadata]).map(axis => `${((axis.driverExit ? axis.actualInitialTangent : axis.initialTangent) * 180 / Math.PI).toFixed(2)}°`).join(' / ')}</td></tr>
+        ${metadata.driverExit ? `<tr><td>${tr('Départ compensé', 'Compensated throat')}</td><td>θ = ${metadata.driverExit.halfAngle.toFixed(2)}°</td></tr>` : ''}
         <tr><td>${tr('Repli atteint', 'Fold reached')}</td><td>${metadata.turnAngleDegrees.toFixed(0)}°</td></tr>
         ${hornData.calculator.roll ? `<tr><td>${tr('Rouleau', 'Roll')}</td><td>${tr('Fermé', 'Closed')}</td></tr>` : ''}
         <tr><td>${tr("Pas d'itération", 'Iteration step')}</td><td>${length(metadata.delta_z, currentUnit === 'in' ? 6 : 4)} ${units.label}</td></tr>
@@ -1285,9 +1345,7 @@ function resetForm() {
     document.getElementById('wall_thickness_error').hidden = true;
     setStepStatus('');
     document.getElementById('horn_type').value = '1';
-    document.getElementById('throat_angle_mode').value = 'auto';
-    document.getElementById('throat_angle').value = 0;
-    updateThroatAngleMode();
+    document.getElementById('throat_angle').value = 2;
     document.querySelector('input[name="mouth_shape"][value="pi"]').checked = true;
     updateMouthShapeSettings();
     updateReferenceLength();
@@ -1301,14 +1359,6 @@ function resetForm() {
 /**
  * Gestion des onglets
  */
-function updateThroatAngleMode() {
-    const manual = document.getElementById('throat_angle_mode').value === 'manual';
-    document.getElementById('throat_angle_group').hidden = !manual;
-    document.getElementById('throat_angle').disabled = !manual;
-    document.getElementById('horn_type').disabled = manual;
-    document.getElementById('horn_type_custom_note').hidden = !manual;
-}
-
 function updateSectionAngleFromPlane() {
     const plane = document.getElementById('section_plane').value;
     document.querySelector('#section_plane option[value="custom"]').hidden = plane !== 'custom';
@@ -1320,6 +1370,7 @@ function updateSectionAngleFromPlane() {
 }
 
 function refreshLanguage() {
+    updateDriverExitSettings();
     updateThroatWarning();
     updateShapeWarning();
     const warning = document.getElementById('roll_warning');
@@ -1350,6 +1401,17 @@ function updateReferenceLength() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    const driverSelect = document.getElementById('driver_preset');
+    for (const preset of DriverExit.presets) {
+        const option = document.createElement('option');
+        option.value = preset.id;
+        option.textContent = `${preset.name} — ${preset.reported}`;
+        driverSelect.appendChild(option);
+    }
+    driverSelect.addEventListener('input', () => updateDriverExitSettings(true));
+    for (const id of ['driver_exit_angle', 'driver_exit_convention']) {
+        document.getElementById(id).addEventListener('input', () => updateDriverExitSettings());
+    }
     profile3d = new HornProfile3D(document.getElementById('profile3dCanvas'));
     document.getElementById('export_point_count').addEventListener('input', event => {
         exportFollowMaximum = event.target.valueAsNumber === Number(event.target.max);
@@ -1369,7 +1431,6 @@ document.addEventListener('DOMContentLoaded', () => {
         drawProfile();
     });
     document.getElementById('export_step_btn').addEventListener('click', exportStep);
-    document.getElementById('throat_angle_mode').addEventListener('input', updateThroatAngleMode);
     document.getElementById('flange_enabled').addEventListener('input', updateFlangeSettings);
     document.getElementById('bolt_pattern').addEventListener('input', event => {
         const pattern = MountingFlange.boltPatterns[event.target.value];
@@ -1401,6 +1462,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('input[name="mouth_shape"], input[name="throat_shape"]').forEach(input => {
         input.addEventListener('input', updateMouthShapeSettings);
     });
+    document.getElementById('shape_variant').addEventListener('input', updateMouthShapeSettings);
     document.querySelectorAll('input[name="length_unit"]').forEach(input => {
         input.addEventListener('input', () => changeLengthUnit(input.value));
     });
@@ -1413,6 +1475,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setStepStatus('');
         updateStepExportControls();
         rectangleRatioEdited = event.target.id === 'rectangle_ratio';
+        updateDriverExitSettings();
         updateThroatWarning();
         clearTimeout(calculationTimer);
         document.getElementById('export_btn').disabled = true;

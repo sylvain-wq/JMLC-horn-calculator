@@ -1,6 +1,6 @@
 /**
  * Calculator Core - Moteur de calcul pour corne acoustique
- * Basé sur la calculatrice de J.M. Le Cléac'h (1998)
+ * Basé sur la calculatrice de J.M. Le Cléac'h (2007)
  */
 
 class HornCalculator {
@@ -47,38 +47,32 @@ class HornCalculator {
      * Calcule les paramètres initiaux de la corne
      */
     calculateInitialParams() {
-        const { c, f_co, d_throat, T, F, L_max, turnAngleDegrees, throatAngleDegrees } = this.params;
+        const { c, f_co, d_throat, T, F, L_max, turnAngleDegrees, throatAngleDegrees = 2 } = this.params;
         const S_throat = F * Math.pow(d_throat / 2, 2);
         const m = 4 * Math.PI * f_co / c;
         const delta_z = turnAngleDegrees === undefined
             ? L_max / 4000
             : Math.min(1, Math.max(L_max / 4000, 1 / m));
-        const h0 = Math.sqrt(4 * S_throat / F) / 2;
-        const manualAngle = throatAngleDegrees !== undefined;
-        const selectedAngle = manualAngle ? throatAngleDegrees * Math.PI / 180 : null;
-        const effectiveT = manualAngle ? 2000 * Math.sin(selectedAngle) / (m * h0) : T;
-
-        const halfLength = (z) =>
-            Math.sqrt(4 * this.calculateWavefrontArea(z, S_throat, m, effectiveT) / F) / 2;
-
-        const h1 = halfLength(delta_z);
-        const h2 = halfLength(2 * delta_z);
-        const h3 = halfLength(3 * delta_z);
-
-        const openingSlope1 = (h2 - h0) / (2 * delta_z);
-        const openingSlope2 = (h3 - h1) / (2 * delta_z);
-        const theta_0 = manualAngle ? selectedAngle : 2 * Math.asin(openingSlope1) - Math.asin(openingSlope2);
-        const R = theta_0 === 0 ? null : h0 / theta_0;
+        const h0 = d_throat / 2;
+        const halfAngle = throatAngleDegrees * Math.PI / 360;
+        const R = halfAngle === 0 ? null : h0 / Math.sin(halfAngle);
+        // Rationalized spherical-cap height also handles a plane wavefront at 0 degrees.
+        const capHeight = h0 * Math.tan(halfAngle / 2);
+        const initialWavefrontArea = F * (h0 * h0 + capHeight * capHeight);
+        const firstArea = this.calculateWavefrontArea(delta_z, initialWavefrontArea, m, T);
+        const initialTangent = (this.calculateHalfLength(firstArea, F) -
+            this.calculateHalfLength(initialWavefrontArea, F)) / delta_z;
 
         return {
             S_throat,
             delta_z,
             m,
             R,
-            theta_0,
-            effectiveT,
-            openingSlope1,
-            openingSlope2
+            theta_0: 0,
+            effectiveT: T,
+            throatAngleDegrees,
+            initialWavefrontArea,
+            initialTangent
         };
     }
 
@@ -175,13 +169,18 @@ class HornCalculator {
      * Lance le calcul itératif complet
      */
     calculate() {
-        const { F, turnAngleDegrees, throatAngleDegrees } = this.params;
+        const { F, turnAngleDegrees, throatAngleDegrees = 2 } = this.params;
         this.results = [];
         this.roll = null;
         this.metadata = {};
-        if (throatAngleDegrees !== undefined &&
-            (!Number.isFinite(throatAngleDegrees) || throatAngleDegrees < 0 || throatAngleDegrees > 20)) {
-            return { success: false, message: 'Le demi-angle de gorge doit être entre 0 et 20°.' };
+        let driverSettings = null;
+        if (this.params.driverExit) {
+            const resolved = DriverExit.resolve(this.params.driverExit);
+            if (!resolved.success) return resolved;
+            driverSettings = resolved.settings;
+        }
+        if (!Number.isFinite(throatAngleDegrees) || throatAngleDegrees < 0 || throatAngleDegrees > 40) {
+            return { success: false, message: 'L’angle moteur doit être entre 0 et 40°.' };
         }
         if (this.params.flangeThickness !== undefined &&
             (!Number.isFinite(this.params.flangeThickness) || this.params.flangeThickness < 0)) {
@@ -189,10 +188,12 @@ class HornCalculator {
         }
         const initial = this.calculateInitialParams();
 
-        if (!Number.isFinite(initial.theta_0) || !Number.isFinite(initial.effectiveT) ||
-            !Number.isFinite(initial.openingSlope1) || !Number.isFinite(initial.openingSlope2) ||
+        if (![initial.S_throat, initial.initialWavefrontArea, initial.delta_z, initial.m, initial.effectiveT,
+            initial.initialTangent].every(Number.isFinite) ||
+            initial.S_throat <= 0 || initial.initialWavefrontArea <= 0 || initial.delta_z <= 0 || initial.m <= 0 ||
+            initial.effectiveT < 0 || initial.initialTangent < 0 || initial.initialTangent >= Math.PI / 2 ||
             (initial.R !== null && !Number.isFinite(initial.R)) ||
-            Math.abs(initial.openingSlope1) > 1 || Math.abs(initial.openingSlope2) > 1) {
+            !Number.isFinite(F) || F <= 0 || !Number.isFinite(this.params.d_throat) || this.params.d_throat <= 0) {
             return {
                 success: false,
                 message: 'Cette combinaison de paramètres ne permet pas de calculer le profil. Essayez de réduire le diamètre de gorge ou la fréquence.'
@@ -201,14 +202,14 @@ class HornCalculator {
         this.metadata = {
             ...this.params,
             ...initial,
+            model: 'JMLC2007',
             timestamp: new Date().toISOString(),
             pointCount: 0
         };
+        if (!driverSettings && this.params.driverExit) this.metadata.driverExit = null;
 
         let x = 0;
         let y = 0;
-        let sumOfArchIncrements = 0;
-        let cumulativeAngle = initial.theta_0;
         const flangeThickness = this.params.flangeThickness || 0;
         let targetAngle = turnAngleDegrees === undefined || flangeThickness > 0
             ? null : initial.theta_0 + turnAngleDegrees * Math.PI / 180;
@@ -218,37 +219,42 @@ class HornCalculator {
 
         for (let pointIndex = 0; pointIndex <= maxIndex; pointIndex++) {
             let z = pointIndex * initial.delta_z;
-            let S = this.calculateWavefrontArea(z, initial.S_throat, initial.m, initial.effectiveT);
+            let S = this.calculateWavefrontArea(z, initial.initialWavefrontArea, initial.m, initial.effectiveT);
             let h = this.calculateHalfLength(S, F);
             let angle;
             let dtheta;
+            let peripheralLength = 0;
 
             if (pointIndex === 0) {
                 angle = initial.theta_0;
-                dtheta = initial.theta_0;
-                const h0 = this.calculateHalfLength(initial.S_throat, F);
-                x = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
-                    ? 0 : -2 * h0 * Math.pow(Math.sin(initial.theta_0 / 2), 2) / initial.theta_0;
-                x -= this.params.flangeThickness || 0;
+                dtheta = 0;
+                x = -flangeThickness;
                 flangeEndX = x + flangeThickness;
-                y = this.params.planarThroat || throatAngleDegrees !== undefined || initial.theta_0 === 0
-                    ? h0 : h0 * Math.sin(initial.theta_0) / initial.theta_0;
+                y = this.params.d_throat / 2;
             } else {
                 const prev = this.results[pointIndex - 1];
-                const D = initial.delta_z * cumulativeAngle;
-                sumOfArchIncrements += D;
-
-                const h0 = this.calculateHalfLength(initial.S_throat, F);
-                dtheta = h - sumOfArchIncrements - h0;
-                cumulativeAngle += dtheta;
-
-                const segmentAngle = throatAngleDegrees === undefined ? cumulativeAngle : prev.angle;
-                x = prev.x + initial.delta_z * Math.cos(segmentAngle);
-                y = prev.y + initial.delta_z * Math.sin(segmentAngle);
-                angle = cumulativeAngle;
+                if (pointIndex === 1) {
+                    peripheralLength = h - prev.h;
+                } else if (pointIndex === 2) {
+                    peripheralLength = h - prev.h - prev.peripheralLength;
+                } else {
+                    const earlier = this.results[pointIndex - 2];
+                    const localRadius = 3 * prev.y - 3 * earlier.y + this.results[pointIndex - 3].y;
+                    if (!(localRadius > 0) || !Number.isFinite(localRadius)) {
+                        this.results = [];
+                        return { success: false, message: 'Le profil 2007 atteint ou traverse l’axe. Modifiez les paramètres.' };
+                    }
+                    const extraArea = S - (2 * Math.sqrt(prev.S) - Math.sqrt(earlier.S)) ** 2;
+                    // 2*pi*r in the workbook; 2*F*r is the homothetic noncircular adaptation.
+                    peripheralLength = extraArea / (2 * F * localRadius);
+                }
+                dtheta = peripheralLength / initial.delta_z;
+                angle = prev.angle + dtheta;
+                x = prev.x + initial.delta_z * Math.cos(angle);
+                y = prev.y + initial.delta_z * Math.sin(angle);
             }
 
-            if (![S, h, x, y, angle, dtheta].every(Number.isFinite)) {
+            if (![S, h, x, y, angle, dtheta].every(Number.isFinite) || y <= 0) {
                 this.results = [];
                 return {
                     success: false,
@@ -274,7 +280,7 @@ class HornCalculator {
                 const prev = this.results[pointIndex - 1];
                 const fraction = (targetAngle - prev.angle) / (angle - prev.angle);
                 z = prev.z + fraction * (z - prev.z);
-                S = this.calculateWavefrontArea(z, initial.S_throat, initial.m, initial.effectiveT);
+                S = this.calculateWavefrontArea(z, initial.initialWavefrontArea, initial.m, initial.effectiveT);
                 h = this.calculateHalfLength(S, F);
                 x = prev.x + fraction * (x - prev.x);
                 y = prev.y + fraction * (y - prev.y);
@@ -291,7 +297,8 @@ class HornCalculator {
                 x: x,
                 y: y,
                 angle: angle,
-                dtheta: dtheta
+                dtheta: dtheta,
+                peripheralLength
             });
             if (reachedTarget) break;
         }
@@ -304,6 +311,17 @@ class HornCalculator {
             };
         }
 
+        if (driverSettings) {
+            const adapted = DriverExit.adapt(this.results, driverSettings);
+            if (!adapted.success) {
+                this.results = [];
+                return adapted;
+            }
+            this.results = adapted.points;
+            this.metadata.driverExit = adapted.metadata;
+        }
+        this.metadata.actualInitialTangent = Math.atan2(this.results[1].y - this.results[0].y,
+            this.results[1].x - this.results[0].x);
         if (this.params.closeRoll) this.roll = this.calculateRoll();
         const geometry = this.roll ? this.results.concat(this.roll.points) : this.results;
         this.metadata.rollPointCount = this.roll ? this.roll.points.length : 0;
@@ -336,6 +354,8 @@ class HornCalculator {
 
         const lastProfile = this.results.length - 1;
         const anchors = [0, 1, lastProfile - 1, lastProfile];
+        const driverJoin = this.results.findIndex(point => point.driverJoin);
+        if (driverJoin > 0) anchors.push(driverJoin - 1, driverJoin, driverJoin + 1);
         if (this.roll) {
             anchors.push(this.roll.joinIndex, this.roll.joinIndex + 1, lastProfile + 1, total - 2, total - 1);
         }
@@ -425,6 +445,7 @@ class HornCalculator {
         // En-têtes de paramètres
         content += label('PARAMETRES\n', 'PARAMETERS\n');
         content += '-----------\n';
+        content += `${label('Modèle de calcul', 'Calculation model')}: JMLC 2007\n`;
         content += `${label('Vitesse du son', 'Speed of sound')}: ${this.metadata.c} m/s\n`;
         content += `${label('Fréquence de coupure', 'Cutoff frequency')}: ${this.metadata.f_co} Hz\n`;
         content += this.metadata.throatShape === 'rectangle'
@@ -433,7 +454,11 @@ class HornCalculator {
         content += `${label('Facteur de horn T', 'Horn factor T')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${this.metadata.effectiveT}${this.metadata.verticalAxis ? ` / ${this.metadata.verticalAxis.effectiveT}` : ''}\n`;
         if (shaped) {
             content += `${label('Forme approximative', 'Approximate shape')}: ${this.metadata.mouthShape}\n`;
-            if (this.metadata.throatShape === 'rectangle' && this.metadata.mouthShape === 'rectangle') {
+            if (this.metadata.transitionVariant === 'controlled') {
+                content += `${label('Construction non circulaire', 'Noncircular construction')}: ${label(
+                    'transition contrôlée C2 expérimentale ; aucun gain acoustique démontré',
+                    'experimental controlled C2 transition; no demonstrated acoustic benefit')}\n`;
+            } else if (this.metadata.throatShape === 'rectangle' && this.metadata.mouthShape === 'rectangle') {
                 content += `${label('Modèle de raccordement', 'Joining model')}: ${this.metadata.geometryModel === 'directional'
                     ? label('profils directionnels expérimentaux', 'experimental directional profiles')
                     : label('interpolation des deux axes', 'two-axis interpolation')}\n`;
@@ -449,12 +474,24 @@ class HornCalculator {
         } else if (this.metadata.sectionAngle) {
             content += `${label('Coupe XY', 'XY section')}: ${this.metadata.sectionAngle}°\n`;
         }
-        content += `${label('Demi-angle de gorge', 'Throat half-angle')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${(this.metadata.theta_0 * 180 / Math.PI).toFixed(2)}°${this.metadata.verticalAxis ? ` / ${(this.metadata.verticalAxis.theta_0 * 180 / Math.PI).toFixed(2)}°` : ''}`;
-        content += this.metadata.throatAngleDegrees === undefined ? label(' (automatique)\n', ' (automatic)\n') : label(' (personnalisé)\n', ' (custom)\n');
+        content += `${label('Angle moteur (front initial)', 'Driver angle (initial wavefront)')}: ${this.metadata.throatAngleDegrees.toFixed(2)}°\n`;
+        const tangent = metadata => (metadata.driverExit ? metadata.actualInitialTangent : metadata.initialTangent) * 180 / Math.PI;
+        content += `${label('Tangente du premier segment', 'First segment tangent')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${tangent(this.metadata).toFixed(2)}°${this.metadata.verticalAxis ? ` / ${tangent(this.metadata.verticalAxis).toFixed(2)}°` : ''}\n`;
+        if (this.metadata.driverExit) {
+            const driver = this.metadata.driverExit;
+            content += `${label('Départ compensé', 'Compensated throat')}: ${driver.name}; ${driver.value}° (${driver.convention}); θ=${driver.halfAngle}°\n`;
+            content += `${label('Source', 'Source')}: ${driver.source || label('saisie manuelle', 'manual entry')}\n`;
+            if (driver.source) {
+                content += `${label('Valeur publiée', 'Reported value')}: ${driver.reported}; ${driver.confidence === 'forum' ? label('forum, non vérifié', 'forum, unverified') : label('fiche constructeur', 'manufacturer datasheet')}\n`;
+            }
+            content += label('Compensation géométrique expérimentale du départ ; convention choisie par l’utilisateur. Z, S, h et repli : références 2007, interpolées dans la zone compensée. Profil aval conservé en place. Aucun gain acoustique démontré.\n',
+                'Experimental geometric throat compensation; user-selected convention. Z, S, h and fold: 2007 references, interpolated inside the compensated region. Downstream profile unchanged in place. No demonstrated acoustic benefit.\n');
+        }
         if (this.metadata.turnAngleDegrees !== undefined) {
-            content += `${this.metadata.flangeThickness > 0
+            content += `${this.metadata.driverExit
+                ? label('Repli de référence avant compensation', 'Reference fold before throat compensation') : this.metadata.flangeThickness > 0
                 ? label('Repli depuis le raccord flange-horn', 'Fold from flange-horn junction')
-                : label('Repli depuis la tangente initiale', 'Fold from initial tangent')}: ${this.metadata.turnAngleDegrees}°\n`;
+                : label('Repli depuis la référence angulaire 2007', 'Fold from the 2007 angular reference')}: ${this.metadata.turnAngleDegrees}°\n`;
         }
         if (this.metadata.closeRoll) {
             content += this.roll
@@ -462,6 +499,7 @@ class HornCalculator {
                 : label('Rouleau: raccord tangent indisponible, profil ouvert\n', 'Roll: tangent connection unavailable, profile open\n');
         }
         content += `${label('Surface gorge', 'Throat area')}: ${area(this.metadata.S_throat)} ${units.areaLabel}\n`;
+        content += `${label('Surface du front initial', 'Initial wavefront area')}: ${area(this.metadata.initialWavefrontArea)} ${units.areaLabel}\n`;
         content += `${label('Surface max', 'Maximum area')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${area(this.metadata.maxSurface)}${this.metadata.verticalAxis ? ` / ${area(this.metadata.verticalAxis.maxSurface)}` : ''} ${units.areaLabel}\n`;
         content += `${label('Distance calculée', 'Calculated distance')}${this.metadata.verticalAxis ? ' H / V' : ''}: ${length(this.metadata.maxLength)}${this.metadata.verticalAxis ? ` / ${length(this.metadata.verticalAxis.maxLength)}` : ''} ${units.label}\n`;
         content += `${label('Nombre de points exportés', 'Number of exported points')}: ${selectedCount} / ${total}\n\n`;
@@ -501,6 +539,8 @@ class HornCalculator {
         const area = value => units.areaFromMm(value).toFixed(units.areaDigits);
         let content = shaped || this.metadata.sectionAngle
             ? `x_${HornCalculator.sectionIdentifier(this.metadata)} (${units.label}),y_${HornCalculator.sectionIdentifier(this.metadata)} (${units.label}),z_reference (${units.label}),S_reference (${units.areaLabel}),h_reference (${units.label}),angle_reference (rad)\n`
+            : this.metadata.driverExit
+                ? `x (${units.label}),y (${units.label}),z_reference (${units.label}),S_reference (${units.areaLabel}),h_reference (${units.label}),angle_reference (rad)\n`
             : `x (${units.label}),y (${units.label}),z (${units.label}),S (${units.areaLabel}),h (${units.label}),angle (rad)\n`;
 
         selected.profile.forEach(point => {

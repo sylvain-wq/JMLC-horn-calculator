@@ -47,6 +47,7 @@ function createInterface() {
             revokeObjectURL: url => revoked.push(url)
         },
         HornCalculator: { units: () => ({ toMm: value => value, fromMm: value => value }) },
+        DriverExit: { presets: [] },
         HornProfile3D: class {
             clear() {}
             requestDraw() {}
@@ -67,7 +68,7 @@ function createInterface() {
     }
     vm.runInContext(`
         currentLanguage = 'en';
-        updateReferenceLength = updateMouthShapeSettings = updateThroatWarning =
+        updateReferenceLength = updateMouthShapeSettings = updateThroatWarning = updateDriverExitSettings =
             updateThroatAngleMode = updateShapeWarning = displayResults =
             drawProfile = drawProfile3d = () => {};
         calculateHorn = () => {
@@ -80,6 +81,37 @@ function createInterface() {
     return { context, element, builds, revoked,
         input: id => element(id).dispatchEvent({ type: 'input' }) };
 }
+
+test('STEP drilling tolerates whole-solid mass precision but rejects blocked bores or excess removal', async () => {
+    const context = vm.createContext({ setTimeout: resolve => resolve() });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'step-export.js'), 'utf8'), context);
+    const Exporter = vm.runInContext('StepExporter', context);
+    const expected = Math.PI * 3.3 ** 2 * 3;
+    for (const { massError, obstruction, valid } of [
+        { massError: 0.005, obstruction: 0, valid: true },
+        { massError: 0.5, obstruction: 0, valid: false },
+        { massError: 0.005, obstruction: 0.01, valid: false }
+    ]) {
+        class Solid {
+            constructor(volume, drilled = false) { this.volume = volume; this.drilled = drilled; }
+            get solids() { return [{ delete() {} }]; }
+            fuse() { return new Solid(100000); }
+            intersect() { return new Solid(this.drilled ? obstruction : expected); }
+            cut() { return new Solid(this.volume - expected + massError, true); }
+            delete() {}
+        }
+        const cad = { Solid, measureVolume: shape => shape.volume,
+            makeCylinder: () => new Solid(expected), exportSTEP: () => ({}) };
+        const oc = { BRepCheck_Analyzer: class { IsValid() { return true; } delete() {} } };
+        Exporter.kernel = async () => ({ cad, oc });
+        Exporter.circularSolid = () => new Solid(90000);
+        Exporter.circularFlange = () => new Solid(11000);
+        const build = Exporter.build({ circular: true,
+            flange: { x: -3, thickness: 3, holes: [{ radius: 3.3, y: 0, z: 28.5 }] } });
+        if (valid) assert.ok((await build).volume > 0);
+        else await assert.rejects(build, /Le perçage de la flange est invalide/);
+    }
+});
 
 test('STEP download remains available until a horn parameter changes', async () => {
     const ui = createInterface();

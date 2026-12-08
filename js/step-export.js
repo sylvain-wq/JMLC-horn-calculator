@@ -309,8 +309,15 @@ class StepExporter {
                         const drilled = solid.cut(cylinder, { simplify: false });
                         try {
                             const after = this.checkSolid(drilled, oc, cad);
-                            if (Math.abs((before - after) - expected) > Math.max(1e-5, expected * 1e-6)) {
-                                throw new Error('Le perçage de la flange est invalide.');
+                            const remaining = drilled.intersect(cylinder, { simplify: false });
+                            try {
+                                // Subtracted whole-solid volumes need a whole-solid tolerance.
+                                if (Math.abs((before - after) - expected) > Math.max(1e-5, before * 1e-6) ||
+                                    cad.measureVolume(remaining) > 1e-5) {
+                                    throw new Error('Le perçage de la flange est invalide.');
+                                }
+                            } finally {
+                                remaining.delete();
                             }
                         } catch (error) {
                             drilled.delete();
