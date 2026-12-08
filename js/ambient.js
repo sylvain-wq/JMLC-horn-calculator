@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateVolume() {
         volume.value = String(Math.round(audio.volume * 100));
-        volumeValue.value = `${volume.value} %`;
+        volumeValue.value = `${volume.value}%`;
     }
 
     volume.addEventListener('input', () => {

@@ -108,6 +108,15 @@ function drawPolarHorn(ctx, section, centerX, top, scale) {
     ctx.closePath();
     ctx.fillStyle = 'rgba(164, 207, 47, 0.12)';
     ctx.fill();
+    ctx.beginPath();
+    for (const side of [1, -1]) {
+        points.forEach((point, index) => {
+            const x = centerX + side * point.y * scale;
+            const y = top + (maxX - point.x) * scale;
+            if (index === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+    }
     ctx.strokeStyle = '#a4cf2f';
     ctx.lineWidth = 1.5;
     ctx.stroke();

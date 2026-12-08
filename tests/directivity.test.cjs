@@ -95,16 +95,20 @@ test('polar planes share the aperture model but differ for unequal rectangular d
 });
 
 test('polar rendering preserves proportions below the plot, including the roll', () => {
-    const labels = [], paths = [], frequencyLabels = [];
+    const labels = [], paths = [], frequencyLabels = [], hornStrokes = [];
     let activePath = [];
+    let moves = [];
     const record = (x, y) => {
         assert.ok(Number.isFinite(x) && Number.isFinite(y));
         activePath.push([x, y]);
     };
     const ctx = {
-        fillRect() {}, beginPath() { activePath = []; }, moveTo: record, lineTo: record,
+        fillRect() {}, beginPath() { activePath = []; moves = []; },
+        moveTo(x, y) { moves.push(activePath.length); record(x, y); }, lineTo: record,
         arc(x, y, r) { assert.ok([x, y, r].every(Number.isFinite)); },
-        stroke() {}, closePath() {}, fill() { paths.push(activePath.slice()); },
+        stroke() {
+            if (this.strokeStyle === '#a4cf2f') hornStrokes.push({ points: activePath.slice(), moves: moves.slice() });
+        }, closePath() {}, fill() { paths.push(activePath.slice()); },
         fillText(text, x, y) {
             labels.push(text);
             if (text.endsWith('Hz')) frequencyLabels.push({ x, y });
@@ -130,6 +134,8 @@ test('polar rendering preserves proportions below the plot, including the roll',
     assert.equal(paths.length, 1);
     const horn = paths[0];
     assert.equal(horn.length, 6);
+    assert.deepEqual(hornStrokes[0].moves, [0, 3]);
+    assert.equal(hornStrokes[0].points.length, 6);
     for (let index = 0; index < 3; index++) {
         assert.ok(Math.abs(horn[index][0] + horn[5 - index][0] - 640) < 1e-9);
         assert.equal(horn[index][1], horn[5 - index][1]);
@@ -159,6 +165,8 @@ test('polar rendering preserves proportions below the plot, including the roll',
     context.drawPolarDirectivity(canvas, data, 'Vertical polar plot', 90);
     const rolledHorn = paths[0];
     assert.equal(rolledHorn.length, 10);
+    assert.deepEqual(hornStrokes.at(-1).moves, [0, 5]);
+    assert.equal(hornStrokes.at(-1).points.length, 10);
     assert.equal(Math.min(...rolledHorn.map(point => point[1])), 334);
     assert.ok(rolledHorn.every(point => point[1] >= 334 && point[1] <= 422 &&
         Math.abs(point[0] - 320) <= 75));
