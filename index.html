@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JMLC - Générateur de horn acoustique</title>
     <script src="js/vendor/chart.min.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=github-link-1">
+    <link rel="stylesheet" href="css/style.css?v=ambient-volume-2">
 </head>
 <body>
     <div class="container">
@@ -15,6 +15,9 @@
                 <div class="ambient-box">
                     <strong>Musique d'ambiance</strong>
                     <button type="button" id="ambient_toggle" class="ambient-toggle" aria-pressed="false">▶ Lecture</button>
+                    <label class="ambient-volume" for="ambient_volume">Volume (%)
+                        <input type="range" id="ambient_volume" min="0" max="100" step="1" value="100">
+                    </label>
                     <small>Musique idéale pour simuler des horns.</small>
                     <audio id="ambient_audio" src="audio/emerge-and-unfold.mp3" loop preload="none"></audio>
                 </div>
@@ -417,6 +420,11 @@
                     </div>
                     <p class="directivity-help">L’ouverture équivalente utilise la section maximale des profils de référence avant le rouleau ; elle ne représente pas nécessairement la bouche réelle. Pour les bouches carrée, rectangulaire et inspirée Iwata, la directivité suppose une ouverture rectangulaire idéale aux dimensions équivalentes, sans modéliser les coins arrondis ni les bords courbés.</p>
                     <p id="directivity_aperture" class="directivity-help"></p>
+                    <h3>Diagrammes polaires</h3>
+                    <p class="directivity-help">Huit fréquences espacées logarithmiquement de la coupure à 20 kHz (une seule si la coupure vaut 20 kHz). Niveaux normalisés à 0 dB sur l’axe, affichés de −24 à 0 dB, entre −90° et +90°. Les horns représentent les coupes du modèle conçu, sous le demi-cercle, à sa largeur et sans déformation des proportions.</p>
+                    <div class="directivity-map"><canvas id="polar_horizontal" width="640" height="530" role="img"></canvas></div>
+                    <div class="directivity-map"><canvas id="polar_vertical" width="640" height="530" role="img"></canvas></div>
+                    <h3>Cartes de directivité</h3>
                     <p class="directivity-help">Fréquence en échelle logarithmique ; angle de +90° à −90°, par paliers de 2,5 dB. Sous −17,5 dB, tout est regroupé dans la dernière couleur. Le dernier graphique fait tourner le plan de coupe de 10° par seconde sur 360°.</p>
                     <div class="directivity-map"><canvas id="directivity_horizontal" width="640" height="305" role="img"></canvas></div>
                     <div class="directivity-map"><canvas id="directivity_vertical" width="640" height="305" role="img"></canvas></div>
@@ -476,13 +484,13 @@
     <script src="js/driver-exit.js?v=driver-compensation-1"></script>
     <script src="js/calculator.js?v=driver-compensation-1"></script>
     <script src="js/profile3d.js?v=wall-crossing-1"></script>
-    <script src="js/directivity.js?v=frequency-direction1"></script>
-    <script src="js/i18n.js?v=wall-crossing-1"></script>
-    <script src="js/ui.js?v=wall-crossing-1"></script>
+    <script src="js/directivity.js?v=polar-3"></script>
+    <script src="js/i18n.js?v=polar-3"></script>
+    <script src="js/ui.js?v=polar-1"></script>
     <script src="js/export.js?v=wall-crossing-1"></script>
     <script src="js/step-export.js?v=wall-crossing-1"></script>
     <script src="js/help.js?v=guide1"></script>
     <script src="js/mouse.js?v=2"></script>
-    <script src="js/ambient.js?v=1"></script>
+    <script src="js/ambient.js?v=volume-1"></script>
 </body>
 </html>

@@ -771,6 +771,10 @@ function updateDirectivity() {
     const vertical = document.getElementById('directivity_vertical');
     const aperture = drawDirectivity(horizontal, hornData, tr('Plan horizontal', 'Horizontal plane'));
     drawDirectivity(vertical, hornData, tr('Plan vertical', 'Vertical plane'), 90);
+    drawPolarDirectivity(document.getElementById('polar_horizontal'), hornData,
+        tr('Polaire horizontale', 'Horizontal polar plot'));
+    drawPolarDirectivity(document.getElementById('polar_vertical'), hornData,
+        tr('Polaire verticale', 'Vertical polar plot'), 90);
     drawRotatingDirectivity();
     if (!directivityTimer) {
         directivityTimer = setInterval(() => {
@@ -1309,7 +1313,8 @@ function clearResults() {
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
     canvas.setAttribute('aria-label', tr('Profil 2D du horn', '2D horn profile'));
     drawFlangeRear();
-    for (const id of ['directivity_horizontal', 'directivity_vertical', 'directivity_diagonal']) {
+    for (const id of ['directivity_horizontal', 'directivity_vertical', 'directivity_diagonal',
+        'polar_horizontal', 'polar_vertical']) {
         const directivity = document.getElementById(id);
         directivity.getContext('2d').clearRect(0, 0, directivity.width, directivity.height);
         directivity.setAttribute('aria-label', tr('Aucun profil valide', 'No valid profile'));

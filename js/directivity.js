@@ -1,4 +1,21 @@
 class IdealAperture {
+    static polarCurves(cutoff, apertureMm, speed, shape, planeDegrees = 0, heightMm = apertureMm) {
+        if (!Number.isFinite(cutoff) || cutoff <= 0 || cutoff > 20000) {
+            throw new RangeError('Invalid ideal aperture parameters');
+        }
+        const count = cutoff === 20000 ? 1 : 8;
+        return Array.from({ length: count }, (_, index) => {
+            const frequency = index === count - 1 ? 20000 : cutoff * Math.pow(20000 / cutoff, index / (count - 1));
+            return {
+                frequency,
+                points: Array.from({ length: 721 }, (_, sample) => {
+                    const angle = -90 + sample / 4;
+                    return { angle, levelDb: this.levelDb(frequency, angle, apertureMm, speed, shape, planeDegrees, heightMm) };
+                })
+            };
+        });
+    }
+
     static sinc(x) {
         return Math.abs(x) < 1e-8 ? 1 : Math.sin(x) / x;
     }
@@ -52,13 +69,7 @@ const DIRECTIVITY_BANDS = [
     [204, 255, 255], [153, 204, 255], [51, 102, 255], [0, 85, 204]
 ];
 
-function drawDirectivity(canvas, data, title, planeDegrees = 0, rotationDegrees = null) {
-    const ctx = canvas.getContext('2d');
-    const width = canvas.width;
-    const height = canvas.height;
-    const left = 64, top = 36, plotWidth = 390, plotHeight = 210;
-    const minFrequency = data.params.f_co;
-    const maxFrequency = 20000;
+function directivityAperture(data) {
     const reference = data.referencePoints || data.points;
     const mouth = data.geometry ? data.geometry.mouthPoint
         : reference.reduce((largest, point) => Math.abs(point.y) > Math.abs(largest.y) ? point : largest);
@@ -67,6 +78,131 @@ function drawDirectivity(canvas, data, title, planeDegrees = 0, rotationDegrees 
     const heightMm = section ? 2 * section.vertical : aperture;
     const shape = data.params.mouthShape === 'pi' ? 'round'
         : section ? 'rectangle' : data.params.F === Math.PI ? 'round' : 'square';
+    return { aperture, heightMm, shape };
+}
+
+function polarHornSection(data, planeDegrees) {
+    const reference = data.referencePoints || data.points;
+    const roll = data.geometry ? data.referenceRoll : data.referenceRoll || data.calculator?.roll;
+    const points = reference.concat(roll ? roll.points : []).map(point =>
+        data.geometry ? data.geometry.project(point, planeDegrees * Math.PI / 180) : point);
+    const minX = points.reduce((min, point) => Math.min(min, point.x), Infinity);
+    const maxX = points.reduce((max, point) => Math.max(max, point.x), -Infinity);
+    const mouth = points.reduce((largest, point) => Math.abs(point.y) > Math.abs(largest.y) ? point : largest);
+    return { points, minX, maxX, mouth };
+}
+
+function drawPolarHorn(ctx, section, centerX, top, scale) {
+    const { points, maxX } = section;
+    ctx.beginPath();
+    points.forEach((point, index) => {
+        const x = centerX + point.y * scale;
+        const y = top + (maxX - point.x) * scale;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    });
+    for (let index = points.length - 1; index >= 0; index--) {
+        const point = points[index];
+        ctx.lineTo(centerX - point.y * scale, top + (maxX - point.x) * scale);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(164, 207, 47, 0.12)';
+    ctx.fill();
+    ctx.strokeStyle = '#a4cf2f';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+}
+
+function drawPolarDirectivity(canvas, data, title, planeDegrees = 0) {
+    const ctx = canvas.getContext('2d');
+    const { aperture, heightMm, shape } = directivityAperture(data);
+    const curves = IdealAperture.polarCurves(data.params.f_co, aperture, data.params.c, shape, planeDegrees, heightMm);
+    const colors = ['#56b4e9', '#e69f00', '#009e73', '#cc79a7', '#f0e442',
+        '#a6cee3', '#fb9a99', '#b2df8a'];
+    const centerX = canvas.width / 2, centerY = 300, radius = 240, floor = -24;
+    const horn = polarHornSection(data, planeDegrees);
+    const hornScale = radius / Math.abs(horn.mouth.y);
+    const hornTop = centerY + 12;
+    const hornBottom = hornTop + (horn.maxX - horn.minX) * hornScale;
+    const legendTop = Math.ceil(Math.max(centerY, hornBottom) + 60);
+    canvas.height = legendTop + 70;
+    ctx.fillStyle = '#0c0e0d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#eeeeeb';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px Arial';
+    ctx.fillText(title, centerX, 24);
+    ctx.font = '12px Arial';
+    ctx.lineWidth = 1;
+    for (let db = 0; db > floor; db -= 4) {
+        const r = radius * (db - floor) / -floor;
+        ctx.strokeStyle = 'rgba(238, 238, 235, 0.25)';
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, r, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+    }
+    for (let angle = -90; angle <= 90; angle += 30) {
+        const radians = angle * Math.PI / 180;
+        ctx.strokeStyle = 'rgba(238, 238, 235, 0.18)';
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(centerX + radius * Math.sin(radians), centerY - radius * Math.cos(radians));
+        ctx.stroke();
+        ctx.fillText(`${angle}°`, centerX + (radius + 24) * Math.sin(radians),
+            centerY - (radius + 24) * Math.cos(radians) + 4);
+    }
+    curves.forEach((curve, index) => {
+        ctx.strokeStyle = colors[index];
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        curve.points.forEach((point, sample) => {
+            const r = radius * (Math.max(floor, Math.min(0, point.levelDb)) - floor) / -floor;
+            const radians = point.angle * Math.PI / 180;
+            const x = centerX + r * Math.sin(radians), y = centerY - r * Math.cos(radians);
+            if (sample === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        const x = 25 + index % 4 * 154, y = legendTop + Math.floor(index / 4) * 28;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 20, y);
+        ctx.stroke();
+        ctx.fillStyle = '#eeeeeb';
+        ctx.textAlign = 'left';
+        const frequency = curve.frequency >= 1000
+            ? `${Number((curve.frequency / 1000).toPrecision(3))} kHz`
+            : `${Number(curve.frequency.toPrecision(3))} Hz`;
+        ctx.fillText(frequency, x + 26, y + 4);
+    });
+    ctx.textAlign = 'center';
+    for (let db = 0; db > floor; db -= 4) {
+        const y = centerY - radius * (db - floor) / -floor + 14;
+        ctx.fillStyle = '#0c0e0d';
+        ctx.fillRect(centerX + 4, y - 11, 42, 14);
+        ctx.fillStyle = '#eeeeeb';
+        ctx.fillText(`${db} dB`, centerX + 25, y);
+    }
+    drawPolarHorn(ctx, horn, centerX, hornTop, hornScale);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0c0e0d';
+    ctx.fillRect(centerX - 23, centerY - 18, 46, 16);
+    ctx.fillStyle = '#eeeeeb';
+    ctx.fillText(`${floor} dB`, centerX, centerY - 6);
+    ctx.fillText(tr('Coupe du horn conçu', 'Designed horn section'), centerX, legendTop - 20);
+    canvas.setAttribute('aria-label',
+        `${title}: ${curves.map(curve => Number(curve.frequency.toPrecision(4))).join(', ')} Hz; −90°–90°; ${floor}–0 dB.`);
+    return curves;
+}
+
+function drawDirectivity(canvas, data, title, planeDegrees = 0, rotationDegrees = null) {
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    const left = 64, top = 36, plotWidth = 390, plotHeight = 210;
+    const minFrequency = data.params.f_co;
+    const maxFrequency = 20000;
+    const { aperture, heightMm, shape } = directivityAperture(data);
     const units = HornCalculator.units(currentUnit);
     const singleFrequency = minFrequency === maxFrequency;
     const frequencyAt = fraction => singleFrequency ? maxFrequency :
