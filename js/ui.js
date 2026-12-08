@@ -19,11 +19,12 @@ let stepStatusSource = '';
 let stepDownloadUrl = null;
 let stepExportRevision = 0;
 
-function setStepStatus(message) {
+function setStepStatus(message, type = '') {
     stepStatusSource = message;
     const status = document.getElementById('step_export_status');
     status.textContent = localizeMessage(message);
     status.hidden = !message;
+    status.classList.toggle('step-export-error', type === 'error');
     if (!message) {
         stepExportRevision++;
         if (profile3d?.conflictSegments?.length) {
@@ -45,6 +46,8 @@ function updateStepExportControls() {
     button.disabled = !field.validity.valid || !Number.isFinite(field.valueAsNumber) ||
         field.valueAsNumber <= 0 || !hornData || !!hornData.flangeHoleError ||
         Number.isFinite(hornData.wallCrossingAngle) || calculationPending || stepExportBusy;
+    document.getElementById('step_export_help').classList.toggle('step-export-error',
+        button.disabled && !stepExportBusy);
 }
 
 function updateExportControls() {

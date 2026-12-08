@@ -8,7 +8,7 @@ async function exportStep() {
     if (!hornData || hornData.flangeHoleError || Number.isFinite(hornData.wallCrossingAngle) ||
         calculationPending || !field.validity.valid || !Number.isFinite(field.valueAsNumber) ||
         field.valueAsNumber <= 0) {
-        setStepStatus('❌ Attendez un profil valide et entrez une épaisseur supérieure à zéro.');
+        setStepStatus('❌ Attendez un profil valide et entrez une épaisseur supérieure à zéro.', 'error');
         return;
     }
     stepExportBusy = true;
@@ -42,7 +42,7 @@ async function exportStep() {
             profile3d.requestDraw();
             drawProfile();
         }
-        setStepStatus(`❌ Export STEP impossible : ${error.message || String(error)}`);
+        setStepStatus(`❌ Export STEP impossible : ${error.message || String(error)}`, 'error');
         console.error(error);
     } finally {
         stepExportBusy = false;

@@ -143,6 +143,10 @@ body {
     text-transform: none;
 }
 
+.profile3d-help.step-export-error {
+    color: #ff7777;
+}
+
 .ambient-toggle {
     min-width: 110px;
 }

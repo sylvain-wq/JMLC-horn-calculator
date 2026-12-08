@@ -15,7 +15,14 @@ function createInterface() {
             const listeners = new Map();
             elements.set(id, {
                 valueAsNumber: 5, validity: { valid: true }, hidden: false,
-                classList: { contains: () => false },
+                classList: {
+                    values: new Set(),
+                    contains(name) { return this.values.has(name); },
+                    toggle(name, enabled) {
+                        if (enabled) this.values.add(name);
+                        else this.values.delete(name);
+                    }
+                },
                 addEventListener(type, listener) {
                     if (!listeners.has(type)) listeners.set(type, []);
                     listeners.get(type).push(listener);
@@ -123,6 +130,7 @@ test('STEP download remains available until a horn parameter changes', async () 
     await pending;
     assert.equal(ui.element('download_step_link').hidden, false);
     assert.match(ui.element('step_export_status').textContent, /STEP ready/);
+    assert.equal(ui.element('step_export_status').classList.contains('step-export-error'), false);
     vm.runInContext("currentLanguage = 'fr'; refreshLanguage();", ui.context);
     assert.match(ui.element('step_export_status').textContent, /STEP pr/);
     ui.input('config_form');
@@ -137,8 +145,10 @@ test('interior conflicts are shown and cleared when parameters change', async ()
     ui.builds[0].reject(new ui.context.StepInteriorError(segments));
     await pending;
     assert.match(ui.element('step_export_status').textContent, /intrudes into the inner profile/);
+    assert.equal(ui.element('step_export_status').classList.contains('step-export-error'), true);
     assert.equal(vm.runInContext('profile3d.conflictSegments.length', ui.context), 1);
     ui.input('wall_thickness');
+    assert.equal(ui.element('step_export_status').classList.contains('step-export-error'), false);
     assert.equal(vm.runInContext('profile3d.conflictSegments.length', ui.context), 0);
 });
 
@@ -153,6 +163,7 @@ test('STEP button remains visible and requires a valid positive wall thickness',
         ui.context.updateStepExportControls();
         assert.equal(button.hidden, false);
         assert.equal(button.disabled, disabled);
+        assert.equal(ui.element('step_export_help').classList.contains('step-export-error'), disabled);
     }
 });
 
