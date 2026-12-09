@@ -56,6 +56,12 @@ The “Help: how to use the generator” button opens a four-step guide. Arrows 
 
 ## 🚀 Quick Start
 
+### Support the Project
+
+The bilingual **Buy me a tea · PayPal** button in the header opens the owner's PayPal.Me link in a new tab. Contributions are optional and have no preset amount or subscription. CAD is suggested; the amount and currency are selected on PayPal. The application does not collect payment details or load a payment SDK. Styles and translations use versioned URLs so this control updates correctly after publication.
+
+Run `node --test tests\donation.test.cjs` to check the destination, isolated new tab, and French/English language switching.
+
 ### Windows Executable
 
 Run `dist\JMLC-Calculator.exe`: it opens the application in the default browser without installing development tools or requiring an Internet connection. A modern browser and Windows with .NET Framework 4 are required. The executable extracts its files to a temporary folder on each launch; they must remain available while the application is in use and can later be removed using Windows temporary-file cleanup.

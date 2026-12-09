@@ -183,6 +183,36 @@ body {
     margin-top: 16px;
 }
 
+.tea-support {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    margin-top: 22px;
+}
+
+.header .tea-support p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.header .tea-support small {
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.tea-donate {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    text-decoration: none;
+}
+
 .guide-arrow {
     position: fixed;
     inset: 0;
@@ -481,6 +511,7 @@ input[type="range"] {
 input:focus-visible,
 select:focus-visible,
 button:focus-visible,
+.tea-donate:focus-visible,
 .step-download:focus-visible,
 canvas:focus-visible {
     outline: 2px solid var(--accent);
@@ -515,6 +546,7 @@ canvas:focus-visible {
 }
 
 button,
+.tea-donate,
 .step-download {
     padding: 11px 20px;
     border: 1px solid var(--accent);
@@ -533,7 +565,8 @@ button,
     text-decoration: none;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+.tea-donate:hover {
     background: var(--accent);
     color: #111609;
 }
