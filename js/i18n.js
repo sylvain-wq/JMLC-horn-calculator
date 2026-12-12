@@ -21,8 +21,6 @@ const englishText = {
     "Basé sur la calculatrice de J.M. Le Cléac'h (2007)": "Based on J.M. Le Cléac'h’s calculator (2007)",
     "Projet expérimental : validez les résultats en les comparant à l'ancien calculateur Excel. L'auteur n'est pas responsable des résultats.": 'Experimental project: validate the results by comparing them with the original Excel calculator. The author is not responsible for the results.',
     'Application de Sylvain Paquette': 'Application by Sylvain Paquette',
-    "Musique d'ambiance": 'Background music',
-    'Musique idéale pour simuler des horns.': 'Ideal music for simulating horns.',
     'Envoyer un courriel à Sylvain Paquette': 'Email Sylvain Paquette',
     "Merci de me rapporter tout problème ou piste d'amélioration par courriel.": 'Please report any problems or suggestions for improvement by email.',
     'Configurateur': 'Configuration',
@@ -272,6 +270,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.documentElement.lang = currentLanguage;
         document.title = tr('JMLC - Générateur de horn acoustique', 'JMLC - Acoustic Horn Generator');
         toggle.textContent = tr('English', 'Français');
+        document.getElementById('audioatrium_home').setAttribute('aria-label',
+            tr('AudioAtrium, site web (nouvel onglet)', 'AudioAtrium website (opens in a new tab)'));
         for (const item of nodes) {
             item.node.nodeValue = currentLanguage === 'fr'
                 ? item.original : item.original.replace(item.text, englishText[item.text]);
@@ -282,5 +282,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('flangeRearCanvas').setAttribute('aria-label',
             tr('Flange vue de derrière, côté moteur', 'Rear view of the flange, driver side'));
         refreshLanguage();
+        document.dispatchEvent(new Event('languagechange'));
     });
 });

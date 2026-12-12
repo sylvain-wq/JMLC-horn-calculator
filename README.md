@@ -51,12 +51,15 @@ The “Help: how to use the generator” button opens a four-step guide. Arrows 
 - **Print**: Generate a PDF report
 
 ### 🎵 Background Music
-- Under the language button, a looping play/pause control plays *Emerge and Unfold*, ideal music for simulating horns. Playback only starts when the button is pressed.
-- A volume slider adjusts playback from 0% (silent) to 100%, without starting playback.
+Music is available on [Audio Atrium](https://www.audioatrium.com/). Open the calculator from the site in its separate tab to keep the music playing.
+
+The green-mouse Easter egg uses the subwoofer application's tiny, fleeing mouse and its 120 bilingual jokes. It hides behind controls rather than crossing plots, pauses while the guide or a modal is open, and keeps a local no-repeat history. Storage failures are displayed; reduced-motion preferences are respected.
 
 ## 🚀 Quick Start
 
 ### Support the Project
+
+The official green AudioAtrium logo at the top opens [the website](https://www.audioatrium.com/) in a separate tab, keeping the calculator open. Its font is bundled locally with its SIL Open Font License in `css/fonts/`, including in the Windows executable.
 
 Optional contributions are available on [Audio Atrium](https://www.audioatrium.com/#soutenir).
 
@@ -224,8 +227,6 @@ The recurrence is extended beyond the workbook's stored rows when needed to reac
 ```
 JMLC calculator/
 ├── index.html              # Main file
-├── audio/
-│   └── emerge-and-unfold.mp3  # Background music
 ├── css/
 │   └── style.css          # CSS styles
 ├── js/

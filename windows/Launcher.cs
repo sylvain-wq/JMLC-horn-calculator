@@ -9,6 +9,9 @@ internal static class Launcher
     private static readonly string[] Files = {
         "index.html",
         "css/style.css",
+        "css/mouse.css",
+        "css/fonts/CormorantGaramond-BoldItalic.ttf",
+        "css/fonts/OFL.txt",
         "js/calculator.js",
         "js/driver-exit.js",
         "js/profile3d.js",
@@ -19,8 +22,6 @@ internal static class Launcher
         "js/step-export.js",
         "js/help.js",
         "js/mouse.js",
-        "js/ambient.js",
-        "audio/emerge-and-unfold.mp3",
         "js/vendor/replicad.js",
         "js/vendor/replicad.LICENSE.txt",
         "js/vendor/opencascade.js",

@@ -8,6 +8,9 @@ if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
 $files = @(
     'index.html',
     'css/style.css',
+    'css/mouse.css',
+    'css/fonts/CormorantGaramond-BoldItalic.ttf',
+    'css/fonts/OFL.txt',
     'js/calculator.js',
     'js/driver-exit.js',
     'js/profile3d.js',
@@ -18,8 +21,6 @@ $files = @(
     'js/step-export.js',
     'js/help.js',
     'js/mouse.js',
-    'js/ambient.js',
-    'audio/emerge-and-unfold.mp3',
     'js/vendor/replicad.js',
     'js/vendor/replicad.LICENSE.txt',
     'js/vendor/opencascade.js',

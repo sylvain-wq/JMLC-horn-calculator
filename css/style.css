@@ -1,3 +1,11 @@
+@font-face {
+    font-family: 'Cormorant Garamond';
+    font-style: italic;
+    font-weight: 700;
+    font-display: swap;
+    src: url('fonts/CormorantGaramond-BoldItalic.ttf') format('truetype');
+}
+
 :root {
     color-scheme: dark;
     --background: #080909;
@@ -28,6 +36,12 @@ body {
     max-width: 1740px;
     margin: 0 auto;
 }
+
+.audioatrium-brand { display: flex; align-items: center; justify-content: center; gap: 12px; width: max-content; max-width: 100%; margin: 0 auto 28px; color: #c6ed62; text-decoration: none; text-align: left; }
+.audioatrium-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+.audioatrium-wordmark { display: block; font: italic 700 clamp(30px, 5vw, 42px)/.95 'Cormorant Garamond', Georgia, serif; letter-spacing: -1.1px; text-shadow: 0 -1px #f0ffb3, 0 1px #537518, 1px 2px #3d5a11, 2px 3px #273c0b, 3px 4px #273c0b, 5px 8px 7px #000a; }
+.audioatrium-brand .audioatrium-tagline { display: block; color: #b9c9b9; font: 700 8px/1.5 Arial, sans-serif; letter-spacing: 1.1px; margin-top: 7px; }
+.audioatrium-mark { display: block; flex: none; width: 44px; height: 44px; color: #9fc839; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(1px 2px 0 #536e1d) drop-shadow(3px 5px 4px #0009); }
 
 .header {
     position: relative;
@@ -119,49 +133,8 @@ body {
     z-index: 2;
 }
 
-.ambient-box {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    width: 170px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface, #fff);
-    text-align: center;
-}
-
-.ambient-box strong {
-    font-size: 0.85rem;
-}
-
-.header .ambient-box small {
-    color: var(--muted);
-    font-size: 0.72rem;
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
-}
-
 .profile3d-help.step-export-error {
     color: #ff7777;
-}
-
-.ambient-toggle {
-    min-width: 110px;
-}
-
-.ambient-volume {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    gap: 4px;
-    font-size: 0.8rem;
-}
-
-.ambient-volume input {
-    width: 100%;
 }
 
 @media (max-width: 1100px) {
@@ -283,64 +256,6 @@ body {
 .section h3 {
     font-size: 1.25rem;
     margin: 24px 0 12px;
-}
-
-.mouse-spot {
-    position: relative;
-    display: inline-block;
-    width: 30px;
-    height: 22px;
-    margin-left: 5px;
-    vertical-align: middle;
-}
-
-.mouse-spot svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.mouse-spot .mouse-button {
-    display: block;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.6s ease;
-}
-
-.mouse-spot.visible .mouse-button {
-    visibility: visible;
-    opacity: 1;
-}
-
-.mouse-spot .mouse-button:hover:not(:disabled) {
-    background: transparent;
-}
-
-.mouse-bubble {
-    position: absolute;
-    z-index: 4;
-    right: -10px;
-    bottom: 100%;
-    padding: 4px 8px;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    background: var(--surface-raised);
-    color: var(--text);
-    font: 12px Arial, sans-serif;
-    white-space: nowrap;
-    pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .mouse-spot .mouse-button {
-        transition: none;
-    }
 }
 
 .form-group {
