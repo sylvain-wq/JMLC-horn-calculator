@@ -21,9 +21,6 @@ const englishText = {
     "Basé sur la calculatrice de J.M. Le Cléac'h (2007)": "Based on J.M. Le Cléac'h’s calculator (2007)",
     "Projet expérimental : validez les résultats en les comparant à l'ancien calculateur Excel. L'auteur n'est pas responsable des résultats.": 'Experimental project: validate the results by comparing them with the original Excel calculator. The author is not responsible for the results.',
     'Application de Sylvain Paquette': 'Application by Sylvain Paquette',
-    "Vous aimez et utilisez l'application ?": 'Enjoy using this app?',
-    'Offrez-moi un thé · PayPal': 'Buy me a tea · PayPal',
-    'Montant libre · devise conseillée : CAD': 'Any amount · suggested currency: CAD',
     "Musique d'ambiance": 'Background music',
     'Musique idéale pour simuler des horns.': 'Ideal music for simulating horns.',
     'Envoyer un courriel à Sylvain Paquette': 'Email Sylvain Paquette',
@@ -284,8 +281,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('profile3dCanvas').setAttribute('aria-label', tr('Vue 3D interactive du profil de horn', 'Interactive 3D horn profile'));
         document.getElementById('flangeRearCanvas').setAttribute('aria-label',
             tr('Flange vue de derrière, côté moteur', 'Rear view of the flange, driver side'));
-        document.getElementById('donate_tea').title = tr('Faire un don unique avec PayPal (nouvel onglet)',
-            'Make a one-time donation with PayPal (opens a new tab)');
         refreshLanguage();
     });
 });

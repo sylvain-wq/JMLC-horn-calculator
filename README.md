@@ -58,9 +58,7 @@ The “Help: how to use the generator” button opens a four-step guide. Arrows 
 
 ### Support the Project
 
-The bilingual **Buy me a tea · PayPal** button in the header opens the owner's PayPal.Me link in a new tab. Contributions are optional and have no preset amount or subscription. CAD is suggested; the amount and currency are selected on PayPal. The application does not collect payment details or load a payment SDK. Styles and translations use versioned URLs so this control updates correctly after publication.
-
-Run `node --test tests\donation.test.cjs` to check the destination, isolated new tab, and French/English language switching.
+Optional contributions are available on [Audio Atrium](https://www.audioatrium.com/#soutenir).
 
 ### Windows Executable
 
